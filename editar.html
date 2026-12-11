@@ -109,7 +109,7 @@ const DOW=['dom','seg','ter','qua','qui','sex','sáb'];
 const fmt=d=>`${DOW[d.getDay()]} ${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}`;
 const ls={get:(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
 let NOMES=ls.get('escala_nomes',{}),C=null;
-const nm=o=>NOMES[o]?`${NOMES[o]} (${o})`:o;
+const nm=o=>NOMES[o]||o;
 const salvarNomes=()=>ls.set('escala_nomes',NOMES);
 const tkMask=t=>t?t.slice(0,15)+'…'+t.slice(-4):'';
 const tkShow=()=>{const t=ls.get('escala_token','');$('tkStatus').textContent=t?`Chave guardada neste navegador (${tkMask(t)}). O botão Salvar no site já funciona.`:'Nenhuma chave guardada neste navegador.';$('tkStatus').className=t?'ok':'muted';$('token').value=''};
