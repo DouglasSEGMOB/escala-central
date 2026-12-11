@@ -89,8 +89,8 @@ footer{color:var(--sub);font-size:12px}
 <main class="band" style="padding-top:0">
   <nav role="tablist">
     <button class="tab" role="tab" data-v="dia" aria-selected="true">Hoje</button>
-    <button class="tab" role="tab" data-v="semana" aria-selected="false">Folgas da semana</button>
-    <button class="tab" role="tab" data-v="minha" aria-selected="false">Minha posição</button>
+    <button class="tab" role="tab" data-v="semana" aria-selected="false">Semana</button>
+    <button class="tab" role="tab" data-v="minha" aria-selected="false">Minha escala</button>
     <span class="sp"></span>
     <div class="daynav" id="daynav"><button class="ghost" id="prev" aria-label="Anterior">◀</button><strong id="dlabel"></strong><button class="ghost" id="next" aria-label="Próximo">▶</button><button class="ghost" id="hoje">Hoje</button></div>
   </nav>
@@ -101,25 +101,23 @@ footer{color:var(--sub);font-size:12px}
     <div class="legend"><span><i style="background:var(--man)"></i>Manhã</span><span><i style="background:var(--tar)"></i>Tarde</span><span><i style="background:var(--pau)"></i>Pausa 10 min</span><span><i style="background:var(--int)"></i>Intervalo 20 min</span><span><i style="background:var(--now)"></i>Agora (pisca)</span></div>
   </section>
   <section id="v-semana" hidden>
-    <p class="muted" style="margin:14px 0 8px">M manhã · T tarde · S sábado 08h–12h · V véspera 08h–12h · A escala antiga 8 h · F folga · D domingo · R sábado sem expediente · FER feriado · FE férias</p>
+    <p class="muted" style="margin:14px 0 8px">M manhã · T tarde · S sábado 08h–12h · V véspera 08h–12h · F folga · D domingo · R sábado sem expediente · FER feriado · FE férias</p>
     <div class="scroll" id="semana"></div>
   </section>
   <section id="v-minha" class="me" hidden>
-    <p class="muted" style="margin-top:14px">Escolha a sua posição (a coordenação informa qual é). Dica: salve o link da sua posição nos favoritos.</p>
+    <p class="muted" style="margin-top:14px">Escolha o seu código (a coordenação informa qual é). Dica: salve o link da sua escala nos favoritos.</p>
     <div class="pos" id="poslinks"></div>
     <div id="minha"></div>
   </section>
 </main>
 <footer class="band" id="rodape"></footer>
+<script src="engine.js"></script>
 <script>
 {
-const DOW=['dom','seg','ter','qua','qui','sex','sáb'],DIAS=['seg','ter','qua','qui','sex'];
+const X$=Escala,{iso,parse,add,mon}=X$;
+const DOW=['dom','seg','ter','qua','qui','sex','sáb'];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-const parse=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
-const add=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
-const mon=d=>add(d,-((d.getDay()+6)%7));
 const toMin=t=>{const[h,m]=t.split(':').map(Number);return h*60+m};
 const hm=m=>`${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`;
 const fmt=d=>`${DOW[d.getDay()]} ${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}`;
@@ -127,59 +125,69 @@ const fmtY=d=>`${fmt(d)}/${d.getFullYear()}`;
 const today=()=>{const t=new Date();return new Date(t.getFullYear(),t.getMonth(),t.getDate())};
 const realMin=()=>{const n=new Date();return n.getHours()*60+n.getMinutes()};
 const LBL={F:'Folga',D:'Domingo',R:'Sábado sem expediente',FER:'Feriado',FE:'Férias'};
-const HRS={M:6,T:6,A:8,S:4,V:4};
-let E=null;const st={view:'dia',day:today(),pos:''};
-const code=(p,d)=>{const r=E.dias[iso(d)];return r?r[E.posicoes.indexOf(p)]:null};
-const isMan=p=>E.manha.includes(p);
+const HRS={M:6,T:6,S:4,V:4};
+let NOMES={};try{NOMES=JSON.parse(localStorage.getItem('escala_nomes')||'{}')||{}}catch(e){}
+const nm=o=>o?(NOMES[o]?`${NOMES[o]}`:o):'vago';
+let E=null;const st={view:'dia',day:today(),op:''};
+const isMan=p=>X$.MAN.includes(p);
 function blocks(p,c){
-  if(c==='M'||c==='T'){const g=E.grade[p];const s=c==='M'?'08:00':'12:10',e=c==='M'?'14:20':'18:30';
+  if(c==='M'||c==='T'){const g=X$.GRADE[p];const s=c==='M'?'08:00':'12:10',e=c==='M'?'14:20':'18:30';
     return[{t:'w',c,a:toMin(s),b:toMin(e),txt:`${s}–${e}`},{t:'p',a:toMin(g[0]),b:toMin(g[0])+10,txt:'P'},{t:'i',a:toMin(g[1]),b:toMin(g[1])+20,txt:'Int'},{t:'p',a:toMin(g[2]),b:toMin(g[2])+10,txt:'P'}]}
-  if(c==='A'){const m=isMan(p);return[{t:'w',c,a:m?480:540,b:m?1020:1080,txt:'escala antiga 8 h'}]}
   if(c==='S'||c==='V')return[{t:'w',c,a:480,b:720,txt:c==='S'?'sábado 08h–12h':'véspera 08h–12h'}];
   return[];
 }
 const T0=480,T1=1110,X=m=>((m-T0)/(T1-T0)*100);
-function fora(d){return!E.dias[iso(d)]}
+const fora=d=>{const k=iso(d);return k<E.inicio||k>E.fim};
 function renderDia(){
   const d=st.day,n=iso(d)===iso(today())?realMin():null;
-  if(fora(d)){$('gantt').innerHTML='';$('strip').innerHTML=`<div class="chip"><h3>Fora do período publicado</h3><p>${esc(fmtY(parse(E.de)))} a ${esc(fmtY(parse(E.ate)))}</p></div>`;return}
+  if(fora(d)){$('gantt').innerHTML='';$('strip').innerHTML=`<div class="chip"><h3>${iso(d)<E.inicio?'Antes do início da nova escala':'Fora do período publicado'}</h3><p>${esc(fmtY(parse(E.inicio)))} a ${esc(fmtY(parse(E.fim)))}</p></div>`;return}
   const ticks=[8,9,10,11,12,13,14,15,16,17,18].map(h=>`<span style="left:${X(h*60)}%">${h}h</span>`).join('');
-  const parados=[],proximos=[],folga=[];
-  const rows=E.posicoes.map(p=>{const c=code(p,d),bl=blocks(p,c);if(!bl.length)folga.push(p+(c==='FE'?' (férias)':''));
+  const m=E.posDe(d),parados=[],proximos=[],folga=[];
+  const sabado=E.ativos.filter(o=>['S','V'].includes(E.code(o,d)));
+  const rows=X$.P.map(p=>{const o=m[p],c=E.code(o,d);let bl=['M','T'].includes(c)?blocks(p,c):[];
+    if(o&&['F','FE'].includes(c))folga.push(nm(o)+(c==='FE'?' (férias)':''));
     const segs=bl.map(b=>{let cls=b.t==='w'?`blk w-${b.c}`:`blk ${b.t}`;
-      if(n!==null&&b.t!=='w'){if(n>=b.a&&n<b.b){cls+=' live';parados.push({p,t:b.t,fim:b.b})}else if(b.a>n&&b.a-n<=10){cls+=' soon';proximos.push({p,ini:b.a})}}
+      if(n!==null&&b.t!=='w'){if(n>=b.a&&n<b.b){cls+=' live';parados.push({w:nm(o),t:b.t,fim:b.b})}else if(b.a>n&&b.a-n<=10){cls+=' soon';proximos.push({w:nm(o),ini:b.a})}}
       return`<div class="${cls}" style="left:${X(b.a)}%;width:${X(b.b)-X(b.a)}%" title="${hm(b.a)}–${hm(b.b)}">${esc(b.txt)}</div>`}).join('');
-    return`<div class="row"><div class="lab"><a href="#${p}" style="color:inherit;text-decoration:none">${p}</a><small>${isMan(p)?'manhã':'tarde'}</small></div><div class="track">${LBL[c]?`<div class="fol">${LBL[c]}</div>`:segs}</div></div>`}).join('');
+    const info=!o?'<div class="fol">vago</div>':LBL[c]?`<div class="fol">${LBL[c]}</div>`:(c==='S'||c==='V')?'<div class="fol">só de manhã (08h–12h)</div>':segs;
+    return`<div class="row"><div class="lab">${p} <small>${o?`<a href="#${o}" style="color:inherit">${esc(nm(o))}</a>`:'vago'}</small></div><div class="track">${info}</div></div>`}).join('');
   const nl=n!==null&&n>=T0&&n<=T1?`<div class="nowline" style="left:calc(110px + (100% - 110px) * ${X(n)/100})" data-t="${hm(n)}"></div>`:'';
   $('gantt').innerHTML=`<div class="row head"><div></div><div class="ticks">${ticks}</div></div>${rows}${nl}`;
   const pz=parados.filter(x=>x.t==='p'),iz=parados.filter(x=>x.t==='i');
-  const li=a=>a.length?a.map(x=>x.p+(x.fim?` até ${hm(x.fim)}`:` às ${hm(x.ini)}`)).join(' · '):'ninguém';
-  const fl=folga.length?folga.join(' · '):'ninguém';
-  $('strip').innerHTML=n===null?`<div class="chip"><h3>Dia selecionado</h3><p>${esc(fmtY(d))}</p></div><div class="chip"><h3>De folga</h3><p>${esc(fl)}</p></div>`:
-   `<div class="chip ${pz.length?'alert':''}"><h3>Em pausa agora</h3><p>${li(pz)}</p></div><div class="chip ${iz.length?'alert int':''}"><h3>Em intervalo agora</h3><p>${li(iz)}</p></div><div class="chip"><h3>Próximas 10 min</h3><p>${li(proximos)}</p></div><div class="chip"><h3>De folga hoje</h3><p>${esc(fl)}</p></div>`;
+  const li=a=>a.length?a.map(x=>esc(x.w)+(x.fim?` até ${hm(x.fim)}`:` às ${hm(x.ini)}`)).join(' · '):'ninguém';
+  const fl=folga.length?folga.map(esc).join(' · '):'ninguém';
+  const sb=sabado.length?`<div class="chip"><h3>${d.getDay()===6?'No sábado':'Na véspera'} (08h–12h)</h3><p>${sabado.map(o=>esc(nm(o))).join(' · ')}</p></div>`:'';
+  $('strip').innerHTML=n===null?`<div class="chip"><h3>Dia selecionado</h3><p>${esc(fmtY(d))}</p></div><div class="chip"><h3>De folga</h3><p>${fl}</p></div>${sb}`:
+   `<div class="chip ${pz.length?'alert':''}"><h3>Em pausa agora</h3><p>${li(pz)}</p></div><div class="chip ${iz.length?'alert int':''}"><h3>Em intervalo agora</h3><p>${li(iz)}</p></div><div class="chip"><h3>Próximas 10 min</h3><p>${li(proximos)}</p></div><div class="chip"><h3>De folga hoje</h3><p>${fl}</p></div>${sb}`;
 }
 function renderSemana(){
-  const m=mon(st.day),dias=[...Array(7)].map((_,i)=>add(m,i)),hj=iso(today());
-  const head=`<tr><th style="text-align:left">Posição</th>${dias.map(d=>`<th class="${iso(d)===hj?'today':''}">${fmt(d)}</th>`).join('')}<th>Horas</th></tr>`;
-  const body=E.posicoes.map(p=>{const cs=dias.map(d=>code(p,d)||'');const h=cs.reduce((s,c)=>s+(HRS[c]||0),0);
-    return`<tr><td style="text-align:left"><a href="#${p}" style="color:inherit"><b>${p}</b></a> <span class="muted">${isMan(p)?'manhã':'tarde'}</span></td>${cs.map((c,i)=>`<td class="c c-${esc(c)} ${iso(dias[i])===hj?'today':''}">${esc(c)||'–'}</td>`).join('')}<td>${h} h</td></tr>`}).join('');
-  $('semana').innerHTML=`<table><thead>${head}</thead><tbody>${body}</tbody></table>`;
+  const m=mon(st.day),dias=[...Array(7)].map((_,i)=>add(m,i)),hj=iso(today()),pos=E.posDe(m);
+  const head=`<tr><th style="text-align:left">Pessoa</th><th>Posição</th>${dias.map(d=>`<th class="${iso(d)===hj?'today':''}">${fmt(d)}</th>`).join('')}<th>Horas</th></tr>`;
+  const lista=[...E.ativos].sort((a,b)=>X$.P.indexOf(E.posOp(a,m)||'P99')-X$.P.indexOf(E.posOp(b,m)||'P99'));
+  const body=lista.map(o=>{const cs=dias.map(d=>E.code(o,d)||'');const h=cs.reduce((s,c)=>s+(HRS[c]||0),0);const p=E.posOp(o,m);
+    return`<tr><td style="text-align:left"><a href="#${o}" style="color:inherit"><b>${esc(nm(o))}</b></a></td><td>${p||'–'} <span class="muted">${p?(isMan(p)?'manhã':'tarde'):''}</span></td>${cs.map((c,i)=>`<td class="c c-${esc(c)} ${iso(dias[i])===hj?'today':''}">${esc(c)||'–'}</td>`).join('')}<td>${h} h</td></tr>`}).join('');
+  const cf=E.conflitos.filter(c=>c.d>=iso(m)&&c.d<=iso(add(m,6)));
+  $('semana').innerHTML=`<table><thead>${head}</thead><tbody>${body}</tbody></table>`+(cf.length?`<div class="empty" style="color:var(--now);font-weight:700">Atenção: ${cf.map(c=>c.turno?`turno da ${c.turno} com ${c.q} pessoas em ${esc(fmt(parse(c.d)))}`:`${esc(nm(c.a))} e ${esc(nm(c.b))} ausentes juntas em ${esc(fmt(parse(c.d)))}`).join(' · ')}.</div>`:'')+
+    (E.tipo!=='nenhum'?`<p class="muted">Revezamento ${E.tipo} entre manhã e tarde, em pares fixos (P1↔P6, P2↔P7, P3↔P8, P4↔P9, P5↔P10).</p>`:'');
 }
 function renderMinha(){
-  $('poslinks').innerHTML=E.posicoes.map(p=>`<a href="#${p}" aria-current="${p===st.pos}">${p}</a>`).join('');
-  const p=st.pos,box=$('minha');
-  if(!p){box.innerHTML='';return}
-  const d=today(),n=realMin(),g=E.grade[p],m=isMan(p);
+  $('poslinks').innerHTML=E.ativos.map(o=>`<a href="#${o}" aria-current="${o===st.op}">${esc(nm(o))}</a>`).join('');
+  const o=st.op,box=$('minha');if(!o){box.innerHTML='';return}
+  const d0=today()<parse(E.inicio)?parse(E.inicio):today(),n=realMin(),hoje=today();
+  const p=E.posOp(o,d0)||E.posOp(o,add(d0,1));
+  if(!p){box.innerHTML='<div class="empty">Sem posição definida. Fale com a coordenação.</div>';return}
+  const g=X$.GRADE[p],m=isMan(p),ch=E.code(o,hoje),trab=iso(d0)===iso(hoje)&&['M','T'].includes(ch);
   const fixos=[['Entrada',m?'08:00':'12:10',0],['Pausa 1',g[0],10],['Intervalo',g[1],20],['Pausa 2',g[2],10],['Saída',m?'14:20':'18:30',0]];
-  const ch=code(p,d),trab=ch==='M'||ch==='T';
   const card=f=>{const a=toMin(f[1]);const live=trab&&f[2]&&n>=a&&n<a+f[2];const soon=trab&&f[2]&&a>n&&a-n<=10;
     return`<div class="${live?'live':''}" ${soon?'style="outline:2px solid var(--now)"':''}><span>${f[0]}${live?' · agora':soon?' · em breve':''}</span><b>${f[1]}</b><span>${f[2]?`até ${hm(a+f[2])} · ${f[2]} min`:'&nbsp;'}</span></div>`};
-  const hoje=!ch?`A nova escala começa em ${esc(fmtY(parse(E.inicio)))}.`:trab?`Hoje você trabalha no turno da ${m?'manhã':'tarde'}.`:ch==='A'?'Hoje ainda vale a escala antiga de 8 h.':ch==='S'?'Hoje é seu sábado: 08h00 às 12h00.':ch==='V'?'Hoje é véspera: 08h00 às 12h00.':`Hoje: ${LBL[ch]||ch}.`;
-  const lst=[];for(let i=0;i<56;i++){const x=add(d,i),c=code(p,x);if(!c)continue;const wd=x.getDay();
-    if(c==='F'&&wd>=1&&wd<=5)lst.push([x,'Folga (dia útil)']);else if(c==='S')lst.push([x,'Trabalha sábado 08h00–12h00']);else if(c==='V')lst.push([x,'Véspera: 08h00–12h00']);else if(c==='FER')lst.push([x,'Feriado']);else if(c==='FE'&&(i===0||code(p,add(x,-1))!=='FE'))lst.push([x,'Férias'])}
-  box.innerHTML=`<h2>Posição ${p}</h2><p class="sub">Turno da ${m?'manhã · 08h00 às 14h20':'tarde · 12h10 às 18h30'}</p>
-  <h3>Meus horários (segunda a sexta)</h3><div class="big">${fixos.map(card).join('')}</div><p>${hoje}</p>
-  <h3>Minhas folgas e dias diferentes · próximas 8 semanas</h3><ul class="days">${lst.map(([x,t])=>`<li><b>${esc(fmt(x))}</b><span>${t}</span></li>`).join('')||'<li class="muted" style="display:block">Nenhum dia diferente no período.</li>'}</ul>
+  const semanas=[];for(let w=0;w<8;w++){const s=add(mon(d0),7*w);const q=E.posOp(o,s)||E.posOp(o,add(s,1));if(q&&iso(add(s,6))>=E.inicio)semanas.push([s,q])}
+  const lst=[];for(let i=0;i<56;i++){const x=add(d0,i),c=E.code(o,x);if(!c)continue;const wd=x.getDay();
+    if(c==='F'&&wd>=1&&wd<=5)lst.push([x,'Folga (dia útil)']);else if(c==='S')lst.push([x,'Trabalha sábado 08h00–12h00']);else if(c==='V')lst.push([x,'Véspera: 08h00–12h00']);else if(c==='FER')lst.push([x,'Feriado']);else if(c==='FE'&&(i===0||E.code(o,add(x,-1))!=='FE'))lst.push([x,'Férias'])}
+  const txtHoje=!ch?`A nova escala começa em ${esc(fmtY(parse(E.inicio)))}.`:['M','T'].includes(ch)?`Hoje você trabalha no turno da ${ch==='M'?'manhã':'tarde'}.`:ch==='S'?'Hoje é seu sábado: 08h00 às 12h00.':ch==='V'?'Hoje é véspera: 08h00 às 12h00.':`Hoje: ${LBL[ch]||ch}.`;
+  box.innerHTML=`<h2>${esc(nm(o))}</h2><p class="sub">${iso(d0)===iso(hoje)?'Esta semana':'Primeira semana'}: ${p} · turno da ${m?'manhã · 08h00 às 14h20':'tarde · 12h10 às 18h30'}</p>
+  <h3>Meus horários (segunda a sexta)</h3><div class="big">${fixos.map(card).join('')}</div><p>${txtHoje}</p>
+  ${E.tipo!=='nenhum'?`<h3>Meu turno nas próximas semanas</h3><ul class="days">${semanas.map(([s,q])=>{const gg=X$.GRADE[q];return`<li><b>${esc(fmt(s))}</b><span>${isMan(q)?'Manhã 08h00–14h20':'Tarde 12h10–18h30'} · ${q} · pausas ${gg[0]} e ${gg[2]}, intervalo ${gg[1]}</span></li>`}).join('')}</ul>`:''}
+  <h3>Minhas folgas e dias diferentes · próximas 8 semanas</h3><ul class="days">${lst.map(([x,t])=>`<li><b>${esc(fmt(x))}</b><span>${t}</span></li>`).join('')||'<li class="muted" style="display:block">Nenhum dia diferente no período.</li>'}${E.fer.filter(f=>f.op===o).map(f=>`<li><b>Férias</b><span>${esc(fmtY(parse(f.inicio)))} · ${f.dias} dias · retorno ${esc(fmtY(E.retorno(f)))}</span></li>`).join('')}</ul>
   <p class="muted">Todo domingo é folga. Sábado só se trabalha quando aparece na lista. Pausas não podem ser trocadas sem combinar com a coordenação. Vale sempre a versão mais recente desta página.</p>`;
 }
 function render(){
@@ -193,16 +201,19 @@ function setView(v){st.view=v;document.querySelectorAll('.tab').forEach(x=>x.set
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{if(b.dataset.v!=='minha'&&location.hash)history.replaceState(null,'',location.pathname);setView(b.dataset.v)});
 $('prev').onclick=()=>{st.day=add(st.day,st.view==='semana'?-7:-1);render()};
 $('next').onclick=()=>{st.day=add(st.day,st.view==='semana'?7:1);render()};
-$('hoje').onclick=()=>{st.day=E&&today()<parse(E.de)?parse(E.de):today();render()};
-function route(){const h=location.hash.slice(1);if(E&&E.posicoes.includes(h)){st.pos=h;setView('minha')}else render()}
+$('hoje').onclick=()=>{st.day=E&&today()<parse(E.inicio)?parse(E.inicio):today();render()};
+function route(){const h=location.hash.slice(1).toUpperCase();if(E&&E.ops.includes(h)){st.op=h;setView('minha')}else render()}
 window.addEventListener('hashchange',route);
-setInterval(render,20000);
-render();
-fetch('escala.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{
-  if(!j||!j.dias||!Array.isArray(j.posicoes))throw 0;E=j;if(today()<parse(j.de))st.day=parse(j.de);
-  const g=new Date(j.gerado);$('rodape').textContent=`Escala atualizada em ${fmtY(g)} às ${hm(g.getHours()*60+g.getMinutes())} · uso interno SegMob · proposta sujeita a ajustes com aviso prévio.`;
-  route();
-}).catch(()=>{$('msg').hidden=false;$('msg').textContent='Não foi possível carregar a escala. Tente recarregar a página.'});
+setInterval(render,20000);render();
+function iniciar(cfg,aviso){E=X$.montar(cfg);if(today()<parse(E.inicio))st.day=parse(E.inicio);
+  if(!aviso&&E.conflitos.length)aviso=`Atenção da coordenação: ${E.conflitos.length} dia(s) com cobertura ou ausência a revisar (primeiro: ${fmtY(parse(E.conflitos[0].d))}). Veja a aba Semana.`;
+  if(aviso){$('msg').hidden=false;$('msg').textContent=aviso}
+  $('rodape').textContent=`Nova escala a partir de ${fmtY(parse(E.inicio))} · uso interno SegMob · escalas e horários podem ser ajustados conforme a operação, com aviso prévio.`;route()}
+fetch('config.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>{
+  const cfg=JSON.parse(t);X$.montar(cfg);try{localStorage.setItem('cfg_ok',t)}catch(e){}iniciar(cfg)
+}).catch(()=>{let old=null;try{old=JSON.parse(localStorage.getItem('cfg_ok'))}catch(e){}
+  if(old){iniciar(old,'A configuração publicada tem um erro. Mostrando a última versão válida aberta neste aparelho; avise a coordenação.')}
+  else{$('msg').hidden=false;$('msg').textContent='Não foi possível carregar a escala (erro na configuração). Avise a coordenação.'}});
 }
 </script>
 </body>

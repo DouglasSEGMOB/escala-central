@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Editar escala · SegMob</title>
+<link rel="icon" href="logo.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0a1c);--ink:light-dark(#180049,#ece8ff);--sub:light-dark(#544a68,#b3abc9);--line:light-dark(#e6e1f2,#2a2342);--soft:light-dark(#f4f1fe,#1a1430);--acc:#6e3df7;--bad:#c0392b;--ok:#0a8f0a}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 "Hanken Grotesk",system-ui,sans-serif}
+.band{padding:18px max(4vw,16px);max-width:1200px;margin:0 auto}
+.brand{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.brand img{height:44px;border-radius:8px}
+h1{font-size:clamp(26px,4vw,36px);margin:0;font-weight:800;letter-spacing:-.02em}
+h2{font-size:20px;margin:0 0 10px}
+.sub,.muted{color:var(--sub)}.muted{font-size:13px}
+.panel{border:1px solid var(--line);border-radius:12px;padding:16px;margin:14px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(16em,1fr));gap:14px}
+label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--sub)}
+input,select,button,textarea{font:inherit;font-size:15px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 8px;min-height:38px}
+button{cursor:pointer;font-weight:600}button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:760px}
+th,td{border-bottom:1px solid var(--line);padding:6px;text-align:left;vertical-align:middle}
+th{font-size:13px;color:var(--sub);font-weight:600}
+td input[type=text]{width:100%}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
+.msg{min-height:1.4em;font-weight:600}.bad{color:var(--bad)}.ok{color:var(--ok)}
+.chips span{display:inline-block;background:var(--soft);border-radius:6px;padding:2px 8px;margin:2px;font-size:13px}
+pre{background:var(--soft);border-radius:8px;padding:10px;overflow:auto;max-height:240px;font-size:12px}
+</style>
+</head>
+<body>
+<div class="band">
+  <div class="brand"><img src="logo.png" alt="SegMob"><h1>Editar escala</h1></div>
+  <p class="sub">Página da coordenação. Os nomes ficam só neste navegador; no site público cada pessoa aparece com o nome apenas aqui e com o código (OP01...) para os demais. <a href="./">Ver o site</a></p>
+  <p class="msg" id="topo"></p>
+
+  <section class="panel"><h2>1. Nomes da equipe</h2>
+    <p class="muted">Carregue a lista de nomes (arquivo equipe-nomes.json, guardado na pasta da Operações) ou digite na tabela abaixo. Os nomes não vão para o GitHub.</p>
+    <div class="row"><label>Carregar lista de nomes<input type="file" id="fNomes" accept=".json,application/json"></label><button id="bNomes">Baixar lista de nomes</button></div>
+  </section>
+
+  <section class="panel"><h2>2. Período e revezamento</h2>
+    <div class="grid">
+      <label>Início da nova escala<input type="date" id="inicio"></label>
+      <label>Fim do período publicado<input type="date" id="fim"></label>
+      <label>Revezamento manhã ↔ tarde<select id="rvTipo"><option value="nenhum">Sem revezamento</option><option value="semanal">Semanal (toda segunda)</option><option value="quinzenal">Quinzenal</option><option value="mensal">Mensal</option></select></label>
+      <label>Revezamento a partir de<input type="date" id="rvDesde"></label>
+    </div>
+    <p class="muted">Pares fixos: P1↔P6, P2↔P7, P3↔P8, P4↔P9, P5↔P10. Quem troca de turno assume as pausas da outra posição do par.</p>
+  </section>
+
+  <section class="panel"><h2>3. Quem começa em cada posição</h2>
+    <p class="muted">Vale para a semana de início. Com revezamento, o site troca sozinho as semanas seguintes. Um nome escolhido some das outras listas.</p>
+    <div class="grid" id="posicoes"></div>
+  </section>
+
+  <section class="panel"><h2>4. Pessoas: folga fixa, suporte e restrições</h2>
+    <div class="scroll"><table><thead><tr><th>Código</th><th>Nome</th><th>Folga quando trabalha sábado</th><th>Suporte técnico</th><th>Não pode faltar junto com</th><th id="thVes">Véspera que trabalha</th><th></th></tr></thead><tbody id="pessoas"></tbody></table></div>
+    <div class="row" style="margin-top:10px"><button id="addPessoa">Adicionar pessoa</button></div>
+    <p class="muted">Suporte técnico: no máximo 1 por sábado. "Não pode faltar junto": as duas nunca ficam de folga no mesmo dia útil pelo rodízio; se as férias coincidirem, o site avisa.</p>
+  </section>
+
+  <section class="panel"><h2>5. Férias</h2>
+    <div id="ferias"></div>
+    <div class="row" style="margin-top:10px"><button id="addFerias">Lançar férias</button></div>
+  </section>
+
+  <section class="panel"><h2>6. Ajuste de sábado (opcional)</h2>
+    <p class="muted">Só para trocar a equipe de um sábado específico. A ordem define a folga de quem não tem folga fixa (quarta, quinta, sexta).</p>
+    <div id="sabados"></div>
+    <div class="row" style="margin-top:10px"><button id="addSab">Ajustar um sábado</button></div>
+  </section>
+
+  <section class="panel"><h2>7. Feriados</h2>
+    <div class="grid">
+      <label>Feriados (datas separadas por vírgula)<input type="text" id="feriados"></label>
+      <label>Sábados sem expediente<input type="text" id="semsab"></label>
+    </div>
+  </section>
+
+  <section class="panel"><h2>8. Conferir e salvar</h2>
+    <div id="previa"></div>
+    <div class="row" style="margin-top:12px">
+      <button class="pri" id="salvar">Salvar no site</button>
+      <button id="copiar">Copiar config.json</button>
+      <a id="lnkEdit" href="https://github.com/DouglasSEGMOB/escala-central/edit/main/config.json" target="_blank" rel="noopener">Abrir config.json no GitHub</a>
+    </div>
+    <p class="msg" id="msgSalvar"></p>
+    <details style="margin-top:10px"><summary>Chave de acesso do GitHub (para o botão Salvar)</summary>
+      <p class="muted">Crie em github.com → Settings → Developer settings → Fine-grained tokens, com acesso só ao repositório escala-central e permissão "Contents: Read and write". Cole aqui; ela fica guardada só neste navegador. Sem a chave, use "Copiar config.json" e cole no arquivo pelo GitHub.</p>
+      <div class="row"><label style="flex:1">Chave<input type="password" id="token" autocomplete="off"></label><label style="flex-direction:row;align-items:center"><input type="checkbox" id="lembrar" checked> Lembrar neste navegador</label><button id="esquecer">Apagar chave</button></div>
+    </details>
+  </section>
+</div>
+<script src="engine.js"></script>
+<script>
+{
+const REPO='DouglasSEGMOB/escala-central',X$=Escala,{iso,parse,add,mon}=X$;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DOW=['dom','seg','ter','qua','qui','sex','sáb'];
+const fmt=d=>`${DOW[d.getDay()]} ${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}`;
+const ls={get:(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
+let NOMES=ls.get('escala_nomes',{}),C=null;
+const nm=o=>NOMES[o]?`${NOMES[o]} (${o})`:o;
+const salvarNomes=()=>ls.set('escala_nomes',NOMES);
+$('token').value=ls.get('escala_token','')||'';
+$('esquecer').onclick=()=>{ls.del('escala_token');$('token').value='';$('msgSalvar').textContent='Chave apagada deste navegador.'};
+$('fNomes').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(typeof j!=='object')throw 0;Object.entries(j).forEach(([k,v])=>{if(/^OP\d{2}$/.test(k))NOMES[k]=String(v).slice(0,80)});salvarNomes();render();$('topo').textContent='Lista de nomes carregada.';$('topo').className='msg ok'}catch(err){$('topo').textContent='Arquivo de nomes inválido.';$('topo').className='msg bad'}};
+$('bNomes').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(NOMES,null,1)],{type:'application/json'}));a.download='equipe-nomes.json';a.click()};
+const ops=()=>C.operadores;
+const opt=(v,list,vazio)=>`${vazio?`<option value="">${vazio}</option>`:''}${list.map(o=>`<option value="${o}"${o===v?' selected':''}>${esc(nm(o))}</option>`).join('')}`;
+const vesDatas=()=>Object.keys(C.vesperas||{}).sort();
+function render(){
+  $('inicio').value=C.inicio;$('fim').value=C.fim;$('rvTipo').value=(C.revezamento||{}).tipo||'nenhum';$('rvDesde').value=(C.revezamento||{}).aPartirDe||C.inicio;
+  $('feriados').value=(C.feriados||[]).join(', ');$('semsab').value=(C.semExpedienteSabado||[]).join(', ');
+  const usados=p=>new Set(Object.entries(C.posicaoInicial).filter(([q,o])=>q!==p&&o).map(([,o])=>o));
+  $('posicoes').innerHTML=X$.P.map(p=>`<label>${p} · ${X$.MAN.includes(p)?'manhã':'tarde'}<select data-pos="${p}">${opt(C.posicaoInicial[p]||'',ops().filter(o=>!usados(p).has(o)),'— vago —')}</select></label>`).join('');
+  const vd=vesDatas();$('thVes').hidden=!vd.length;
+  $('pessoas').innerHTML=ops().map(o=>{const par=(C.naoJuntos||[]).find(a=>a.includes(o));const pv=par?(par[0]===o?par[1]:par[0]):'';
+    const ves=vd.find(k=>(C.vesperas[k]||[]).includes(o))||'';
+    return`<tr><td><b>${o}</b></td><td><input type="text" data-nome="${o}" value="${esc(NOMES[o]||'')}" placeholder="nome"></td>
+    <td><select data-ff="${o}"><option value="">automática</option>${X$.DIAS.map(d=>`<option value="${d}"${(C.folgaFixa||{})[o]===d?' selected':''}>${d}</option>`).join('')}</select></td>
+    <td><input type="checkbox" data-sup="${o}"${(C.suporte||[]).includes(o)?' checked':''}></td>
+    <td><select data-nj="${o}">${opt(pv,ops().filter(x=>x!==o),'—')}</select></td>
+    ${vd.length?`<td><select data-ves="${o}">${vd.map(k=>`<option value="${k}"${k===ves?' selected':''}>${esc(fmt(parse(k)))}</option>`).join('')}</select></td>`:''}
+    <td><button data-rm="${o}">Remover</button></td></tr>`}).join('');
+  $('ferias').innerHTML=(C.ferias||[]).map((f,i)=>{const fe=X$.okD(f.inicio)?X$.parse(f.inicio):null;let ret='';try{if(fe){const e=X$.montar(C);ret=fmt(e.retorno({inicio:f.inicio,dias:+f.dias}))}}catch(e){}
+    return`<div class="row" style="margin:6px 0"><label>Pessoa<select data-fo="${i}">${opt(f.op,ops())}</select></label><label>Início<input type="date" data-fi="${i}" value="${esc(f.inicio)}"></label><label>Dias<input type="number" min="1" max="60" data-fd="${i}" value="${+f.dias||30}" style="width:6em"></label><span class="muted">${ret?'retorno '+esc(ret):''}</span><button data-frm="${i}">Remover</button></div>`}).join('')||'<p class="muted">Nenhuma férias lançada.</p>';
+  $('sabados').innerHTML=Object.entries(C.sabados||{}).map(([k,v])=>`<div class="row" style="margin:6px 0"><label>Sábado<input type="date" data-sk="${k}" value="${k}"></label>${[0,1,2].map(i=>`<label>Pessoa ${i+1}<select data-ss="${k}" data-i="${i}">${opt(v[i]||'',ops(),'—')}</select></label>`).join('')}<button data-srm="${k}">Remover</button></div>`).join('')||'<p class="muted">Nenhum ajuste.</p>';
+  bind();previa();
+}
+function bind(){
+  document.querySelectorAll('[data-pos]').forEach(s=>s.onchange=()=>{C.posicaoInicial[s.dataset.pos]=s.value;render()});
+  document.querySelectorAll('[data-nome]').forEach(i=>i.onchange=()=>{const v=i.value.trim().slice(0,80);if(v)NOMES[i.dataset.nome]=v;else delete NOMES[i.dataset.nome];salvarNomes();render()});
+  document.querySelectorAll('[data-ff]').forEach(s=>s.onchange=()=>{C.folgaFixa=C.folgaFixa||{};if(s.value)C.folgaFixa[s.dataset.ff]=s.value;else delete C.folgaFixa[s.dataset.ff];previa()});
+  document.querySelectorAll('[data-sup]').forEach(c=>c.onchange=()=>{const o=c.dataset.sup;C.suporte=(C.suporte||[]).filter(x=>x!==o);if(c.checked)C.suporte.push(o);previa()});
+  document.querySelectorAll('[data-nj]').forEach(s=>s.onchange=()=>{const o=s.dataset.nj;C.naoJuntos=(C.naoJuntos||[]).filter(a=>!a.includes(o)&&!a.includes(s.value));if(s.value)C.naoJuntos.push([o,s.value]);render()});
+  document.querySelectorAll('[data-ves]').forEach(s=>s.onchange=()=>{const o=s.dataset.ves;vesDatas().forEach(k=>{C.vesperas[k]=(C.vesperas[k]||[]).filter(x=>x!==o)});C.vesperas[s.value].push(o);previa()});
+  document.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{const o=b.dataset.rm;if(Object.values(C.posicaoInicial).includes(o)){alertMsg('Tire a pessoa da posição antes de remover.');return}
+    C.operadores=ops().filter(x=>x!==o);C.suporte=(C.suporte||[]).filter(x=>x!==o);C.naoJuntos=(C.naoJuntos||[]).filter(a=>!a.includes(o));if(C.folgaFixa)delete C.folgaFixa[o];C.ferias=(C.ferias||[]).filter(f=>f.op!==o);vesDatas().forEach(k=>C.vesperas[k]=C.vesperas[k].filter(x=>x!==o));render()});
+  document.querySelectorAll('[data-fo]').forEach(s=>s.onchange=()=>{C.ferias[+s.dataset.fo].op=s.value;render()});
+  document.querySelectorAll('[data-fi]').forEach(s=>s.onchange=()=>{C.ferias[+s.dataset.fi].inicio=s.value;render()});
+  document.querySelectorAll('[data-fd]').forEach(s=>s.onchange=()=>{C.ferias[+s.dataset.fd].dias=Math.max(1,Math.min(60,parseInt(s.value)||30));render()});
+  document.querySelectorAll('[data-frm]').forEach(b=>b.onclick=()=>{C.ferias.splice(+b.dataset.frm,1);render()});
+  document.querySelectorAll('[data-ss]').forEach(s=>s.onchange=()=>{const k=s.dataset.ss,a=C.sabados[k];a[+s.dataset.i]=s.value;C.sabados[k]=a.filter((x,i)=>x||i<3);previa()});
+  document.querySelectorAll('[data-sk]').forEach(s=>s.onchange=()=>{const k=s.dataset.sk,v=s.value;if(!X$.okD(v)||parse(v).getDay()!==6){alertMsg('Escolha um sábado.');render();return}C.sabados[v]=C.sabados[k];delete C.sabados[k];render()});
+  document.querySelectorAll('[data-srm]').forEach(b=>b.onclick=()=>{delete C.sabados[b.dataset.srm];render()});
+}
+const alertMsg=t=>{$('topo').textContent=t;$('topo').className='msg bad'};
+['inicio','fim','rvDesde'].forEach(id=>$(id).onchange=()=>{const v=$(id).value;if(!X$.okD(v))return;if(id==='rvDesde')C.revezamento.aPartirDe=v;else C[id]=v;previa()});
+$('rvTipo').onchange=()=>{C.revezamento=C.revezamento||{};C.revezamento.tipo=$('rvTipo').value;previa()};
+const datas=v=>v.split(/[,;\s]+/).map(x=>x.trim()).filter(X$.okD);
+$('feriados').onchange=()=>{C.feriados=datas($('feriados').value);previa()};
+$('semsab').onchange=()=>{C.semExpedienteSabado=datas($('semsab').value);previa()};
+$('addPessoa').onclick=()=>{let i=1;while(ops().includes('OP'+String(i).padStart(2,'0')))i++;const o='OP'+String(i).padStart(2,'0');C.operadores.push(o);const vd=vesDatas();if(vd.length)C.vesperas[vd[0]].push(o);render()};
+$('addFerias').onclick=()=>{C.ferias=C.ferias||[];C.ferias.push({op:ops()[0],inicio:iso(add(new Date(),30)),dias:30});render()};
+$('addSab').onclick=()=>{let d=add(parse(C.inicio),0);while(d.getDay()!==6||C.sabados[iso(d)])d=add(d,1);C.sabados[iso(d)]=['','',''];render()};
+function limpo(){const c=JSON.parse(JSON.stringify(C));c.sabados=Object.fromEntries(Object.entries(c.sabados||{}).map(([k,v])=>[k,v.filter(Boolean)]).filter(([k,v])=>v.length));
+  Object.keys(c.posicaoInicial).forEach(p=>{if(!c.posicaoInicial[p])delete c.posicaoInicial[p]});c._aviso='Gerado pela página editar.html. Prefira editar por lá.';return c}
+function previa(){
+  let e;try{e=X$.montar(limpo())}catch(err){$('previa').innerHTML='<p class="bad">Configuração inválida.</p>';return}
+  const sup=new Set(limpo().suporte);
+  const avis=[];Object.entries(e.sabados).forEach(([k,t])=>{if(t.filter(o=>sup.has(o)).length>1)avis.push(`${fmt(parse(k))}: mais de 1 do suporte`);if(t.length<3)avis.push(`${fmt(parse(k))}: só ${t.length} pessoa(s)`)});
+  e.conflitos.slice(0,12).forEach(c=>avis.push(c.turno?`${fmt(parse(c.d))}: turno da ${c.turno} com ${c.q}`:`${fmt(parse(c.d))}: ${nm(c.a)} e ${nm(c.b)} ausentes juntas`));
+  const hoje=new Date(),d0=parse(e.inicio)>hoje?parse(e.inicio):mon(hoje);
+  const sab=Object.entries(e.sabados).filter(([k])=>k>=iso(d0)).slice(0,6).map(([k,t])=>`<span>${esc(fmt(parse(k)))}: ${t.map(o=>`${esc(NOMES[o]||o)} (folga ${X$.DIAS[(e.folgaSab[k]||{})[o]]||'-'})`).join(', ')}</span>`).join('');
+  const sem=[0,1,2,3].map(w=>{const s=add(mon(d0),7*w),m=e.posDe(s);return`<span>${esc(fmt(s))}: manhã ${X$.MAN.map(p=>esc(NOMES[m[p]]||m[p]||'vago').split(' ')[0]).join(', ')}</span>`}).join('');
+  $('previa').innerHTML=`<p class="${avis.length?'bad':'ok'}">${avis.length?'A revisar: '+avis.map(esc).join(' · '):'Tudo certo: cobertura mínima de 4 por turno, suporte e restrições respeitados.'}</p>
+  <p class="muted">Próximos sábados</p><div class="chips">${sab||'<span>nenhum</span>'}</div>
+  <p class="muted">Quem fica de manhã nas próximas semanas</p><div class="chips">${sem}</div>`;
+}
+const b64=s=>btoa(unescape(encodeURIComponent(s)));
+const texto=()=>JSON.stringify(limpo(),null,1)+'\n';
+$('copiar').onclick=async()=>{try{await navigator.clipboard.writeText(texto());$('msgSalvar').textContent='Copiado. Abra o config.json no GitHub, clique no lápis, apague tudo, cole e clique em Commit changes.';$('msgSalvar').className='msg ok'}catch(e){$('msgSalvar').textContent='Não foi possível copiar.';$('msgSalvar').className='msg bad'}};
+$('salvar').onclick=async()=>{const tk=$('token').value.trim();const m=$('msgSalvar');
+  if(!tk){m.textContent='Sem chave de acesso: use "Copiar config.json" ou cadastre a chave abaixo.';m.className='msg bad';return}
+  if($('lembrar').checked)ls.set('escala_token',tk);
+  m.textContent='Salvando...';m.className='msg';
+  try{const h={Authorization:'Bearer '+tk,Accept:'application/vnd.github+json'};
+    const g=await fetch(`https://api.github.com/repos/${REPO}/contents/config.json?ref=main`,{headers:h});if(!g.ok)throw new Error('leitura '+g.status);const cur=await g.json();
+    const r=await fetch(`https://api.github.com/repos/${REPO}/contents/config.json`,{method:'PUT',headers:h,body:JSON.stringify({message:'Atualiza escala',content:b64(texto()),sha:cur.sha,branch:'main'})});
+    if(!r.ok)throw new Error('gravação '+r.status);m.textContent='Salvo. O site atualiza em 1 a 2 minutos.';m.className='msg ok'}
+  catch(err){m.textContent='Não foi possível salvar ('+err.message+'). Confira a chave ou use "Copiar config.json".';m.className='msg bad'}};
+async function carregar(){const tk=ls.get('escala_token','');
+  try{let t;if(tk){const r=await fetch(`https://api.github.com/repos/${REPO}/contents/config.json?ref=main`,{headers:{Authorization:'Bearer '+tk,Accept:'application/vnd.github.raw+json'}});if(r.ok)t=await r.text()}
+    if(!t){const r=await fetch('config.json?'+Date.now(),{cache:'no-store'});t=await r.text()}
+    C=JSON.parse(t);X$.montar(C);
+    C.operadores=C.operadores||[];C.posicaoInicial=C.posicaoInicial||{};C.revezamento=C.revezamento||{tipo:'nenhum'};C.vesperas=C.vesperas||{};C.sabados=C.sabados||{};C.ferias=C.ferias||[];C.naoJuntos=C.naoJuntos||[];C.suporte=C.suporte||[];C.folgaFixa=C.folgaFixa||{};
+    render();if(!Object.keys(NOMES).length){$('topo').textContent='Carregue a lista de nomes (item 1) para ver os nomes no lugar dos códigos.';$('topo').className='msg'}}
+  catch(e){alertMsg('Não foi possível carregar a configuração atual.')}}
+carregar();
+}
+</script>
+</body>
+</html>

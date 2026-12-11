@@ -1,0 +1,63 @@
+/* Motor da escala: calcula a escala a partir do config.json. Sem nomes. */
+(function(){
+const P=['P1','P2','P3','P4','P5','P6','P7','P8','P9','P10'],MAN=['P1','P2','P3','P4','P5'];
+const PARES=[['P1','P6'],['P2','P7'],['P3','P8'],['P4','P9'],['P5','P10']];
+const ORD=['P1','P6','P2','P7','P3','P8','P4','P9','P5','P10'],POOL=[2,3,4,1,0],DIAS=['seg','ter','qua','qui','sex'];
+const GRADE={P1:['09:20','10:20','13:00'],P2:['09:00','10:40','12:30'],P3:['09:10','11:00','12:50'],P4:['10:10','11:20','12:40'],P5:['10:00','12:00','13:10'],P6:['13:20','14:20','16:10'],P7:['13:30','14:40','16:20'],P8:['13:50','15:00','16:40'],P9:['14:10','15:20','16:30'],P10:['14:00','15:40','16:50']};
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const parse=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
+const add=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const mon=d=>add(d,-((d.getDay()+6)%7));
+const okD=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&!isNaN(parse(v));
+const nP=v=>String(v).toUpperCase().trim(),okP=v=>P.includes(nP(v));
+const okO=v=>/^OP\d{2}$/.test(nP(v));
+function montar(cfg){
+  if(!cfg||typeof cfg!=='object')throw new Error('config');
+  const inicio=okD(cfg.inicio)?cfg.inicio:'2026-12-21',fim=okD(cfg.fim)?cfg.fim:iso(add(parse(inicio),190));
+  const ops=[...new Set((cfg.operadores||[]).filter(okO).map(nP))];
+  const pos0={};Object.entries(cfg.posicaoInicial||{}).forEach(([p,o])=>{if(okP(p)&&okO(o)&&ops.includes(nP(o)))pos0[nP(p)]=nP(o)});
+  const rv=cfg.revezamento||{},tipo=['semanal','quinzenal','mensal'].includes(rv.tipo)?rv.tipo:'nenhum',desde=okD(rv.aPartirDe)?rv.aPartirDe:inicio;
+  const nTrocas=d=>{if(tipo==='nenhum'||iso(d)<desde)return 0;const a=parse(desde);
+    if(tipo==='mensal')return(d.getFullYear()-a.getFullYear())*12+d.getMonth()-a.getMonth();
+    const w=Math.round((mon(d)-mon(a))/6048e5);return tipo==='semanal'?w:Math.floor(w/2)};
+  const cachePos={};
+  const posDe=d=>{const k=iso(d);if(cachePos[k])return cachePos[k];const m={...pos0};
+    if(nTrocas(d)%2===1)PARES.forEach(([a,b])=>{const t=m[a];m[a]=m[b];m[b]=t});
+    Object.keys(m).forEach(p=>{if(!m[p])delete m[p]});return cachePos[k]=m};
+  const posOp=(o,d)=>{const m=posDe(d);return P.find(p=>m[p]===o)||null};
+  const ff={};Object.entries(cfg.folgaFixa||{}).forEach(([o,d])=>{const i=DIAS.indexOf(String(d).toLowerCase().slice(0,3));if(okO(o)&&i>=0)ff[nP(o)]=i});
+  const sup=new Set((cfg.suporte||[]).filter(okO).map(nP));
+  const NJ=(cfg.naoJuntos||[]).filter(a=>Array.isArray(a)&&a.length===2&&a.every(okO)).map(a=>a.map(nP));
+  const parc=o=>NJ.filter(a=>a.includes(o)).map(a=>a[0]===o?a[1]:a[0]);
+  const fer=(cfg.ferias||[]).filter(f=>f&&okO(f.op)&&okD(f.inicio)&&+f.dias>0&&+f.dias<=60).map(f=>({op:nP(f.op),inicio:f.inicio,dias:+f.dias}));
+  const sabOv={};Object.entries(cfg.sabados||{}).forEach(([k,v])=>{if(okD(k)&&Array.isArray(v))sabOv[k]=v.filter(okO).map(nP).slice(0,3)});
+  const FER=(cfg.feriados||[]).filter(okD),SEMSAB=(cfg.semExpedienteSabado||[]).filter(okD);
+  const VES={};Object.entries(cfg.vesperas||{}).forEach(([k,v])=>{if(okD(k)&&Array.isArray(v))VES[k]=v.filter(okO).map(nP)});
+  const fimFer=f=>iso(add(parse(f.inicio),f.dias-1));
+  const emFer=(o,k)=>fer.some(f=>f.op===o&&k>=f.inicio&&k<=fimFer(f));
+  const ativos=ops.filter(o=>Object.values(pos0).includes(o));
+  const ordem=o=>{const p=P.find(x=>pos0[x]===o);return p?ORD.indexOf(p):99};
+  const sats=[];let d0=parse(inicio);while(d0.getDay()!==6)d0=add(d0,1);
+  for(let d=d0;d<=parse(fim);d=add(d,7)){const k=iso(d);if(!SEMSAB.includes(k)&&!FER.includes(k))sats.push(k)}
+  const cnt={},last={},map={},fd={};
+  const diasFolga=(team,sat)=>{const m=add(parse(sat),-5),o={},us=new Set(),ok=i=>!FER.includes(iso(add(m,i))),ok2=(x,i)=>ok(i)&&!parc(x).some(q=>emFer(q,iso(add(m,i))));
+    team.forEach(x=>{const f=ff[x];if(f!==undefined&&!us.has(f)){let i=f;while(i>0&&!ok(i))i--;o[x]=i;us.add(f);us.add(i)}});
+    team.forEach(x=>{if(o[x]!==undefined)return;for(const i of POOL)if(!us.has(i)&&ok2(x,i)){o[x]=i;us.add(i);return}for(const i of POOL)if(!us.has(i)&&ok(i)){o[x]=i;us.add(i);return}o[x]=2});return o};
+  for(const k of sats){let team=[];
+    if(sabOv[k]&&sabOv[k].length)team=sabOv[k];else{
+      const cand=ativos.filter(o=>!emFer(o,k)).sort((a,b)=>(cnt[a]||0)-(cnt[b]||0)||(last[a]||'').localeCompare(last[b]||'')||ordem(a)-ordem(b));
+      let s=0;const us=new Set();for(const o of cand){if(team.length===3)break;const su=sup.has(o);if(su&&s>=1)continue;const f=ff[o];if(f!==undefined&&us.has(f))continue;if(su)s++;if(f!==undefined)us.add(f);team.push(o)}}
+    team.forEach(o=>{cnt[o]=(cnt[o]||0)+1;last[o]=k});map[k]=team;fd[k]=diasFolga(team,k)}
+  const code=(o,d)=>{if(!o)return null;const k=iso(d);if(k<inicio||k>fim)return null;const wd=(d.getDay()+6)%7,sat=iso(add(mon(d),5)),team=map[sat]||[];
+    let c;if(wd===6)c='D';else if(FER.includes(k))c='FER';else if(VES[k])c=VES[k].includes(o)?'V':'F';
+    else if(wd===5)c=team.includes(o)?'S':(SEMSAB.includes(k)?'R':'F');
+    else if(team.includes(o)&&(fd[sat]||{})[o]===wd)c='F';else{const p=posOp(o,d);if(!p)return null;c=MAN.includes(p)?'M':'T'}
+    if(!['D','FER','R'].includes(c)&&emFer(o,k))c='FE';return c};
+  const retorno=f=>{let x=add(parse(f.inicio),f.dias);while(x.getDay()===0||FER.includes(iso(x)))x=add(x,1);return x};
+  const aus=c=>c==='F'||c==='FE',conflitos=[];
+  for(let d=parse(inicio);d<=parse(fim);d=add(d,1)){const wd=d.getDay();if(wd===0||wd===6||FER.includes(iso(d)))continue;
+    NJ.forEach(([a,b])=>{if(aus(code(a,d))&&aus(code(b,d)))conflitos.push({d:iso(d),a,b})});
+    [MAN,P.slice(5)].forEach((g,i)=>{const m=posDe(d);const q=g.filter(p=>['M','T'].includes(code(m[p],d))).length;if(g.some(p=>m[p])&&q<4&&!VES[iso(d)])conflitos.push({d:iso(d),turno:i?'tarde':'manhã',q})})}
+  return{P,MAN,GRADE,DIAS,inicio,fim,ops,ativos,tipo,desde,posDe,posOp,code,fer,retorno,conflitos,sabados:map,folgaSab:fd}}
+window.Escala={montar,P,MAN,GRADE,DIAS,PARES,iso,parse,add,mon,okD};
+})();

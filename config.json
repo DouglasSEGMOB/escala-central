@@ -1,0 +1,74 @@
+{
+ "_aviso": "Este arquivo é gerado pela página editar.html. Prefira editar por lá.",
+ "inicio": "2026-12-21",
+ "fim": "2027-06-30",
+ "operadores": [
+  "OP01",
+  "OP02",
+  "OP03",
+  "OP04",
+  "OP05",
+  "OP06",
+  "OP07",
+  "OP08",
+  "OP09",
+  "OP10"
+ ],
+ "posicaoInicial": {
+  "P1": "OP01",
+  "P2": "OP02",
+  "P3": "OP03",
+  "P4": "OP04",
+  "P5": "OP05",
+  "P6": "OP06",
+  "P7": "OP07",
+  "P8": "OP08",
+  "P9": "OP09",
+  "P10": "OP10"
+ },
+ "revezamento": {
+  "tipo": "semanal",
+  "aPartirDe": "2026-12-21"
+ },
+ "folgaFixa": {},
+ "suporte": [
+  "OP01",
+  "OP05",
+  "OP08"
+ ],
+ "naoJuntos": [
+  [
+   "OP07",
+   "OP09"
+  ]
+ ],
+ "ferias": [],
+ "sabados": {},
+ "feriados": [
+  "2026-12-25",
+  "2027-01-01",
+  "2027-03-26",
+  "2027-04-21",
+  "2027-05-01"
+ ],
+ "semExpedienteSabado": [
+  "2026-12-26",
+  "2027-01-02"
+ ],
+ "vesperas": {
+  "2026-12-24": [
+   "OP01",
+   "OP03",
+   "OP05",
+   "OP07",
+   "OP10"
+  ],
+  "2026-12-31": [
+   "OP02",
+   "OP04",
+   "OP06",
+   "OP08",
+   "OP09"
+  ]
+ }
+}
