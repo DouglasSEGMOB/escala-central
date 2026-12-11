@@ -29,6 +29,9 @@ th{font-size:13px;color:var(--sub);font-weight:600}
 td input[type=text]{width:100%}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
 .msg{min-height:1.4em;font-weight:600}.bad{color:var(--bad)}.ok{color:var(--ok)}
+.tag{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:1px 7px;margin:4px 4px 0 0}.tag.sup{background:#ece5ff;color:#4b22c9}.tag.nj{background:#fbe9cf;color:#8a5200}
+tr.alerta td{background:#fdecea}
+.al li{margin:4px 0}.al .ok{color:var(--ok)}.al .bad{color:var(--bad)}
 .chips span{display:inline-block;background:var(--soft);border-radius:6px;padding:2px 8px;margin:2px;font-size:13px}
 pre{background:var(--soft);border-radius:8px;padding:10px;overflow:auto;max-height:240px;font-size:12px}
 </style>
@@ -59,8 +62,10 @@ pre{background:var(--soft);border-radius:8px;padding:10px;overflow:auto;max-heig
     <div class="grid" id="posicoes"></div>
   </section>
 
+  <section class="panel" id="alertas" style="border-width:2px"></section>
+
   <section class="panel"><h2>4. Pessoas: folga fixa, suporte e restrições</h2>
-    <div class="scroll"><table><thead><tr><th>Código</th><th>Nome</th><th>Folga quando trabalha sábado</th><th>Suporte técnico</th><th>Não pode faltar junto com</th><th id="thVes">Véspera que trabalha</th><th></th></tr></thead><tbody id="pessoas"></tbody></table></div>
+    <div class="scroll"><table><thead><tr><th>Código</th><th>Nome</th><th>Posição (1ª semana)</th><th>Folga quando trabalha sábado</th><th>Suporte técnico</th><th>Não pode faltar junto com</th><th id="thVes">Véspera que trabalha</th><th></th></tr></thead><tbody id="pessoas"></tbody></table></div>
     <div class="row" style="margin-top:10px"><button id="addPessoa">Adicionar pessoa</button></div>
     <p class="muted">Suporte técnico: no máximo 1 por sábado. "Não pode faltar junto": as duas nunca ficam de folga no mesmo dia útil pelo rodízio; se as férias coincidirem, o site avisa.</p>
   </section>
@@ -130,9 +135,11 @@ function render(){
   const usados=p=>new Set(Object.entries(C.posicaoInicial).filter(([q,o])=>q!==p&&o).map(([,o])=>o));
   $('posicoes').innerHTML=X$.P.map(p=>`<label>${p} · ${X$.MAN.includes(p)?'manhã':'tarde'}<select data-pos="${p}">${opt(C.posicaoInicial[p]||'',ops().filter(o=>!usados(p).has(o)),'— vago —')}</select></label>`).join('');
   const vd=vesDatas();$('thVes').hidden=!vd.length;
-  $('pessoas').innerHTML=ops().map(o=>{const par=(C.naoJuntos||[]).find(a=>a.includes(o));const pv=par?(par[0]===o?par[1]:par[0]):'';
+  const posDe=o=>X$.P.find(p=>C.posicaoInicial[p]===o);const ordem=[...ops()].sort((a,b)=>{const pa=posDe(a),pb=posDe(b);return(pa?X$.P.indexOf(pa):99)-(pb?X$.P.indexOf(pb):99)||a.localeCompare(b)});
+  $('pessoas').innerHTML=ordem.map(o=>{const par=(C.naoJuntos||[]).find(a=>a.includes(o));const pv=par?(par[0]===o?par[1]:par[0]):'';
     const ves=vd.find(k=>(C.vesperas[k]||[]).includes(o))||'';
-    return`<tr><td><b>${o}</b></td><td><input type="text" data-nome="${o}" value="${esc(NOMES[o]||'')}" placeholder="nome"></td>
+    const pp=posDe(o);const tags=[(C.suporte||[]).includes(o)?'<span class="tag sup">Suporte técnico</span>':'',pv?`<span class="tag nj">Não folga junto com ${esc((NOMES[pv]||pv).split(' ')[0])}</span>`:''].join('');
+    return`<tr data-op="${o}"><td><b>${o}</b></td><td><input type="text" data-nome="${o}" value="${esc(NOMES[o]||'')}" placeholder="nome"><div>${tags}</div></td><td>${pp?`<b>${pp}</b> <span class="muted">${X$.MAN.includes(pp)?'manhã':'tarde'}</span>`:'<span class="muted">sem posição</span>'}</td>
     <td><select data-ff="${o}"><option value="">automática</option>${X$.DIAS.map(d=>`<option value="${d}"${(C.folgaFixa||{})[o]===d?' selected':''}>${d}</option>`).join('')}</select></td>
     <td><input type="checkbox" data-sup="${o}"${(C.suporte||[]).includes(o)?' checked':''}></td>
     <td><select data-nj="${o}">${opt(pv,ops().filter(x=>x!==o),'—')}</select></td>
@@ -176,6 +183,21 @@ function previa(){
   const sup=new Set(limpo().suporte);
   const avis=[];Object.entries(e.sabados).forEach(([k,t])=>{if(t.filter(o=>sup.has(o)).length>1)avis.push(`${fmt(parse(k))}: mais de 1 do suporte`);if(t.length<3)avis.push(`${fmt(parse(k))}: só ${t.length} pessoa(s)`)});
   e.conflitos.slice(0,12).forEach(c=>avis.push(c.turno?`${fmt(parse(c.d))}: turno da ${c.turno} com ${c.q}`:`${fmt(parse(c.d))}: ${nm(c.a)} e ${nm(c.b)} ausentes juntas`));
+  const nmc=o=>(NOMES[o]||o).split(' ')[0];const env=new Set();
+  const supSab=Object.entries(e.sabados).filter(([k,t])=>t.filter(o=>sup.has(o)).length>1);supSab.forEach(([k,t])=>t.filter(o=>sup.has(o)).forEach(o=>env.add(o)));
+  const njc=e.conflitos.filter(c=>!c.turno);njc.forEach(c=>{env.add(c.a);env.add(c.b)});
+  const tc=e.conflitos.filter(c=>c.turno);
+  const supN=[...sup].map(nmc).join(', ')||'ninguém marcado';
+  const pares=(limpo().naoJuntos||[]).map(([a,b])=>`${nmc(a)} e ${nmc(b)}`).join('; ')||'nenhum par marcado';
+  const li=(ok,txt,det)=>`<li class="${ok?'ok':'bad'}">${ok?'✔':'✖'} ${txt}${det?`: <b>${det}</b>`:''}</li>`;
+  const algum=supSab.length||njc.length||tc.length;
+  $('alertas').style.borderColor=algum?'var(--bad)':'var(--ok)';
+  $('alertas').innerHTML=`<h2>${algum?'Atenção: regras com conflito':'Regras conferidas'}</h2><ul class="al" style="list-style:none;padding:0;margin:0">
+  ${li(!supSab.length,`Suporte técnico (${esc(supN)}): no máximo 1 por sábado`,supSab.map(([k,t])=>`${fmt(parse(k))} com ${t.filter(o=>sup.has(o)).map(nmc).join(' e ')}`).map(esc).join(' · '))}
+  ${li(!njc.length,`Não podem folgar no mesmo dia útil (${esc(pares)})`,njc.slice(0,8).map(c=>`${fmt(parse(c.d))}: ${nmc(c.a)} e ${nmc(c.b)}`).map(esc).join(' · '))}
+  ${li(!tc.length,'Cada turno com pelo menos 4 pessoas nos dias úteis',tc.slice(0,8).map(c=>`${fmt(parse(c.d))}: ${c.turno} com ${c.q}`).map(esc).join(' · '))}
+  </ul><p class="muted" style="margin-bottom:0">O rodízio automático já evita esses conflitos. Eles só aparecem com ajuste manual de sábado, férias ou mudança de marcação; quem estiver envolvido fica em vermelho no item 4.</p>`;
+  document.querySelectorAll('#pessoas tr[data-op]').forEach(tr=>tr.classList.toggle('alerta',env.has(tr.dataset.op)));
   const hoje=new Date(),d0=parse(e.inicio)>hoje?parse(e.inicio):mon(hoje);
   const sab=Object.entries(e.sabados).filter(([k])=>k>=iso(d0)).slice(0,6).map(([k,t])=>`<span>${esc(fmt(parse(k)))}: ${t.map(o=>`${esc(NOMES[o]||o)} (folga ${X$.DIAS[(e.folgaSab[k]||{})[o]]||'-'})`).join(', ')}</span>`).join('');
   const sem=[0,1,2,3].map(w=>{const s=add(mon(d0),7*w),m=e.posDe(s);return`<span>${esc(fmt(s))}: manhã ${X$.MAN.map(p=>esc(NOMES[m[p]]||m[p]||'vago').split(' ')[0]).join(', ')}</span>`}).join('');
