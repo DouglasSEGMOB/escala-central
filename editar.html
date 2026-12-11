@@ -91,10 +91,12 @@ pre{background:var(--soft);border-radius:8px;padding:10px;overflow:auto;max-heig
       <a id="lnkEdit" href="https://github.com/DouglasSEGMOB/escala-central/edit/main/config.json" target="_blank" rel="noopener">Abrir config.json no GitHub</a>
     </div>
     <p class="msg" id="msgSalvar"></p>
-    <details style="margin-top:10px"><summary>Chave de acesso do GitHub (para o botão Salvar)</summary>
+    <div class="panel" style="margin-top:12px;background:var(--soft)"><h2 style="font-size:16px">Chave de acesso do GitHub (para o botão Salvar no site)</h2>
+      <p class="muted" id="tkStatus"></p>
       <p class="muted">Crie em github.com → Settings → Developer settings → Fine-grained tokens, com acesso só ao repositório escala-central e permissão "Contents: Read and write". Cole aqui; ela fica guardada só neste navegador. Sem a chave, use "Copiar config.json" e cole no arquivo pelo GitHub.</p>
-      <div class="row"><label style="flex:1">Chave<input type="password" id="token" autocomplete="off"></label><label style="flex-direction:row;align-items:center"><input type="checkbox" id="lembrar" checked> Lembrar neste navegador</label><button id="esquecer">Apagar chave</button></div>
-    </details>
+      <div class="row"><label style="flex:1">Chave (cole aqui com Ctrl+V)<input type="text" id="token" autocomplete="off" spellcheck="false" placeholder="github_pat_..."></label><button id="colarTk">Colar da área de transferência</button><button id="guardarTk" class="pri">Guardar chave</button><button id="esquecer">Apagar chave</button></div>
+      <input type="checkbox" id="lembrar" checked hidden>
+    </div>
   </section>
 </div>
 <script src="engine.js"></script>
@@ -109,8 +111,14 @@ const ls={get:(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.
 let NOMES=ls.get('escala_nomes',{}),C=null;
 const nm=o=>NOMES[o]?`${NOMES[o]} (${o})`:o;
 const salvarNomes=()=>ls.set('escala_nomes',NOMES);
-$('token').value=ls.get('escala_token','')||'';
-$('esquecer').onclick=()=>{ls.del('escala_token');$('token').value='';$('msgSalvar').textContent='Chave apagada deste navegador.'};
+const tkMask=t=>t?t.slice(0,15)+'…'+t.slice(-4):'';
+const tkShow=()=>{const t=ls.get('escala_token','');$('tkStatus').textContent=t?`Chave guardada neste navegador (${tkMask(t)}). O botão Salvar no site já funciona.`:'Nenhuma chave guardada neste navegador.';$('tkStatus').className=t?'ok':'muted';$('token').value=''};
+tkShow();
+const guardar=t=>{t=String(t||'').trim();if(!/^(github_pat_|ghp_)[A-Za-z0-9_]{20,}$/.test(t)){$('msgSalvar').textContent='Isso não parece uma chave do GitHub (deve começar com github_pat_).';$('msgSalvar').className='msg bad';return}ls.set('escala_token',t);tkShow();$('msgSalvar').textContent='Chave guardada.';$('msgSalvar').className='msg ok'};
+$('guardarTk').onclick=()=>guardar($('token').value);
+$('colarTk').onclick=async()=>{try{guardar(await navigator.clipboard.readText())}catch(e){$('msgSalvar').textContent='O navegador não deixou ler a área de transferência. Clique no campo e use Ctrl+V.';$('msgSalvar').className='msg bad'}};
+$('token').addEventListener('paste',e=>{const t=(e.clipboardData||window.clipboardData)?.getData('text');if(t){e.preventDefault();guardar(t)}});
+$('esquecer').onclick=()=>{ls.del('escala_token');tkShow();$('msgSalvar').textContent='Chave apagada deste navegador.'};
 $('fNomes').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(typeof j!=='object')throw 0;Object.entries(j).forEach(([k,v])=>{if(/^OP\d{2}$/.test(k))NOMES[k]=String(v).slice(0,80)});salvarNomes();render();$('topo').textContent='Lista de nomes carregada.';$('topo').className='msg ok'}catch(err){$('topo').textContent='Arquivo de nomes inválido.';$('topo').className='msg bad'}};
 $('bNomes').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(NOMES,null,1)],{type:'application/json'}));a.download='equipe-nomes.json';a.click()};
 const ops=()=>C.operadores;
@@ -177,10 +185,11 @@ function previa(){
 }
 const b64=s=>btoa(unescape(encodeURIComponent(s)));
 const texto=()=>JSON.stringify(limpo(),null,1)+'\n';
-$('copiar').onclick=async()=>{try{await navigator.clipboard.writeText(texto());$('msgSalvar').textContent='Copiado. Abra o config.json no GitHub, clique no lápis, apague tudo, cole e clique em Commit changes.';$('msgSalvar').className='msg ok'}catch(e){$('msgSalvar').textContent='Não foi possível copiar.';$('msgSalvar').className='msg bad'}};
-$('salvar').onclick=async()=>{const tk=$('token').value.trim();const m=$('msgSalvar');
-  if(!tk){m.textContent='Sem chave de acesso: use "Copiar config.json" ou cadastre a chave abaixo.';m.className='msg bad';return}
-  if($('lembrar').checked)ls.set('escala_token',tk);
+$('copiar').onclick=async()=>{const vagas=X$.P.filter(p=>!C.posicaoInicial[p]);if(vagas.length){$('msgSalvar').textContent=`Atenção: ${vagas.join(', ')} sem pessoa. Preencha o item 3 antes de salvar.`;$('msgSalvar').className='msg bad';return}try{await navigator.clipboard.writeText(texto());$('msgSalvar').textContent='Copiado. Abra o config.json no GitHub, clique no lápis, apague tudo, cole e clique em Commit changes.';$('msgSalvar').className='msg ok'}catch(e){$('msgSalvar').textContent='Não foi possível copiar.';$('msgSalvar').className='msg bad'}};
+$('salvar').onclick=async()=>{const tk=ls.get('escala_token','');const m=$('msgSalvar');
+  if(!tk){m.textContent='Sem chave de acesso: guarde a chave no quadro abaixo ou use "Copiar config.json".';m.className='msg bad';return}
+  const vagas=X$.P.filter(p=>!C.posicaoInicial[p]);if(vagas.length){m.textContent=`Não salvei: ${vagas.join(', ')} sem pessoa. Preencha o item 3 (ou aperte F5 para voltar ao que está no site).`;m.className='msg bad';return}
+  if(!confirm('Salvar a escala no site?'))return;
   m.textContent='Salvando...';m.className='msg';
   try{const h={Authorization:'Bearer '+tk,Accept:'application/vnd.github+json'};
     const g=await fetch(`https://api.github.com/repos/${REPO}/contents/config.json?ref=main`,{headers:h});if(!g.ok)throw new Error('leitura '+g.status);const cur=await g.json();

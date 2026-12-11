@@ -37,7 +37,7 @@ button.ghost,select{font:inherit;font-size:15px;color:var(--ink);background:var(
 .chip.alert.int{background:color-mix(in srgb,var(--int) 18%,var(--bg))}
 .scroll{overflow-x:auto}
 .gantt{min-width:720px;position:relative}
-.row{display:grid;grid-template-columns:110px minmax(0,1fr);align-items:center;border-bottom:1px solid var(--line);min-height:46px}
+.row{display:grid;grid-template-columns:150px minmax(0,1fr);align-items:center;border-bottom:1px solid var(--line);min-height:46px}
 .row.head{min-height:28px;border-bottom:0}
 .lab{font-weight:700}.lab small{display:block;color:var(--sub);font-weight:400;font-size:12px}
 .track{position:relative;height:32px}
@@ -132,7 +132,7 @@ let E=null;const st={view:'dia',day:today(),op:''};
 const isMan=p=>X$.MAN.includes(p);
 function blocks(p,c){
   if(c==='M'||c==='T'){const g=X$.GRADE[p];const s=c==='M'?'08:00':'12:10',e=c==='M'?'14:20':'18:30';
-    return[{t:'w',c,a:toMin(s),b:toMin(e),txt:`${s}–${e}`},{t:'p',a:toMin(g[0]),b:toMin(g[0])+10,txt:'P'},{t:'i',a:toMin(g[1]),b:toMin(g[1])+20,txt:'Int'},{t:'p',a:toMin(g[2]),b:toMin(g[2])+10,txt:'P'}]}
+    return[{t:'w',c,a:toMin(s),b:toMin(e),txt:''},{t:'p',a:toMin(g[0]),b:toMin(g[0])+10,txt:'P'},{t:'i',a:toMin(g[1]),b:toMin(g[1])+20,txt:'Int'},{t:'p',a:toMin(g[2]),b:toMin(g[2])+10,txt:'P'}]}
   if(c==='S'||c==='V')return[{t:'w',c,a:480,b:720,txt:c==='S'?'sábado 08h–12h':'véspera 08h–12h'}];
   return[];
 }
@@ -150,8 +150,8 @@ function renderDia(){
       if(n!==null&&b.t!=='w'){if(n>=b.a&&n<b.b){cls+=' live';parados.push({w:nm(o),t:b.t,fim:b.b})}else if(b.a>n&&b.a-n<=10){cls+=' soon';proximos.push({w:nm(o),ini:b.a})}}
       return`<div class="${cls}" style="left:${X(b.a)}%;width:${X(b.b)-X(b.a)}%" title="${hm(b.a)}–${hm(b.b)}">${esc(b.txt)}</div>`}).join('');
     const info=!o?'<div class="fol">vago</div>':LBL[c]?`<div class="fol">${LBL[c]}</div>`:(c==='S'||c==='V')?'<div class="fol">só de manhã (08h–12h)</div>':segs;
-    return`<div class="row"><div class="lab">${p} <small>${o?`<a href="#${o}" style="color:inherit">${esc(nm(o))}</a>`:'vago'}</small></div><div class="track">${info}</div></div>`}).join('');
-  const nl=n!==null&&n>=T0&&n<=T1?`<div class="nowline" style="left:calc(110px + (100% - 110px) * ${X(n)/100})" data-t="${hm(n)}"></div>`:'';
+    return`<div class="row"><div class="lab">${p} <small>${['M','T'].includes(c)?(c==='M'?'08:00–14:20':'12:10–18:30')+' · ':''}${o?`<a href="#${o}" style="color:inherit">${esc(nm(o))}</a>`:'vago'}</small></div><div class="track">${info}</div></div>`}).join('');
+  const nl=n!==null&&n>=T0&&n<=T1?`<div class="nowline" style="left:calc(150px + (100% - 150px) * ${X(n)/100})" data-t="${hm(n)}"></div>`:'';
   $('gantt').innerHTML=`<div class="row head"><div></div><div class="ticks">${ticks}</div></div>${rows}${nl}`;
   const pz=parados.filter(x=>x.t==='p'),iz=parados.filter(x=>x.t==='i');
   const li=a=>a.length?a.map(x=>esc(x.w)+(x.fim?` até ${hm(x.fim)}`:` às ${hm(x.ini)}`)).join(' · '):'ninguém';

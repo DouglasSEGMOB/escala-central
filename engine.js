@@ -75,3 +75,10 @@ window.Escala={montar,P,MAN,GRADE,DIAS,PARES,iso,parse,add,mon,okD};
     host.style.width='100%';host.appendChild(nav)};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();
 })();
+/* Link discreto para a coordenação no rodapé */
+(function(){const run=()=>{const f=document.getElementById('rodape');if(!f||document.getElementById('lnkCoord'))return;
+  const a=document.createElement('a');a.id='lnkCoord';a.href='editar.html';a.textContent='Área da coordenação';a.style.cssText='margin-left:8px;color:inherit';
+  const g=document.createElement('a');g.href='guia.html';g.textContent='Guia';g.style.cssText='margin-left:8px;color:inherit';
+  const sp=document.createElement('div');sp.style.marginTop='6px';sp.append(a,' ·',g);f.appendChild(sp)};
+  const obs=new MutationObserver(()=>{if(document.getElementById('rodape')?.textContent){run()}});
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{run();obs.observe(document.body,{childList:true,subtree:true})});else{run();obs.observe(document.body,{childList:true,subtree:true})}})();
