@@ -1,74 +1,25 @@
-{
- "_aviso": "Gerado pela página editar.html. Prefira editar por lá.",
- "inicio": "2026-12-21",
- "fim": "2027-06-30",
- "operadores": [
-  "OP01",
-  "OP02",
-  "OP03",
-  "OP04",
-  "OP05",
-  "OP06",
-  "OP07",
-  "OP08",
-  "OP09",
-  "OP10"
- ],
- "posicaoInicial": {
-  "P1": "OP01",
-  "P2": "OP02",
-  "P3": "OP03",
-  "P4": "OP04",
-  "P5": "OP05",
-  "P6": "OP06",
-  "P7": "OP07",
-  "P8": "OP08",
-  "P9": "OP09",
-  "P10": "OP10"
- },
- "revezamento": {
-  "tipo": "semanal",
-  "aPartirDe": "2026-12-21"
- },
- "folgaFixa": {},
- "suporte": [
-  "OP01",
-  "OP05",
-  "OP08"
- ],
- "naoJuntos": [
-  [
-   "OP07",
-   "OP09"
-  ]
- ],
- "ferias": [],
- "sabados": {},
- "feriados": [
-  "2026-12-25",
-  "2027-01-01",
-  "2027-03-26",
-  "2027-04-21",
-  "2027-05-01"
- ],
- "semExpedienteSabado": [
-  "2026-12-26",
-  "2027-01-02"
- ],
- "vesperas": {
-  "2026-12-24": [
-   "OP01",
-   "OP03",
-   "OP05",
-   "OP07",
-   "OP10"
-  ],
-  "2026-12-31": [
-   "OP02",
-   "OP04",
-   "OP06",
-   "OP08",
-   "OP09"
-  ]
- }
-}
+# Escala da Central (site)
+
+Site da escala da Central de Agendamento. Público e sem nomes: cada pessoa aparece com um código (OP01, OP02...).
+
+## Páginas
+
+- `index.html`: o site (Hoje, Semana, Minha escala). Link de cada operador: `.../escala-central/#OP03`.
+- `editar.html`: página da coordenação. Quem começa em cada posição, revezamento, folga fixa, suporte, quem não pode faltar junto, férias, ajustes de sábado e feriados. Botão "Salvar no site".
+
+## Arquivos
+
+- `config.json`: a configuração da escala (gerada pela página editar.html).
+- `engine.js`: o cálculo da escala (rodízio de sábado, folgas, feriados, revezamento).
+- `logo.png`: logo SegMob.
+
+## Nomes
+
+Os nomes ficam só no navegador da coordenação (lista `equipe-nomes.json`, guardada fora do GitHub). Nunca envie esse arquivo para este repositório.
+
+## Salvar
+
+- Com chave de acesso (token fine-grained só deste repositório, permissão Contents: Read and write): botão "Salvar no site".
+- Sem chave: "Copiar config.json", abrir o config.json no GitHub, lápis, colar e "Commit changes".
+
+O site atualiza em 1 a 2 minutos.
