@@ -192,12 +192,12 @@ $('salvar').onclick=async()=>{const tk=ls.get('escala_token','');const m=$('msgS
   if(!window.__conf){window.__conf=true;m.textContent='Clique de novo em "Salvar no site" para confirmar.';m.className='msg';setTimeout(()=>{window.__conf=false},10000);return}window.__conf=false;
   m.textContent='Salvando...';m.className='msg';
   try{const h={Authorization:'Bearer '+tk,Accept:'application/vnd.github+json'};
-    const g=await fetch(`https://api.github.com/repos/${REPO}/contents/config.json?ref=main`,{headers:h});if(!g.ok)throw new Error('leitura '+g.status);const cur=await g.json();
+    const g=await fetch(`https://api.github.com/repos/${REPO}/contents/config.json?ref=main&t=${Date.now()}`,{headers:h,cache:'no-store'});if(!g.ok)throw new Error('leitura '+g.status);const cur=await g.json();if(!cur.sha)throw new Error('sem versão atual');
     const r=await fetch(`https://api.github.com/repos/${REPO}/contents/config.json`,{method:'PUT',headers:h,body:JSON.stringify({message:'Atualiza escala',content:b64(texto()),sha:cur.sha,branch:'main'})});
-    if(!r.ok)throw new Error('gravação '+r.status);m.textContent='Salvo. O site atualiza em 1 a 2 minutos.';m.className='msg ok'}
+    if(!r.ok){let d='';try{d=(await r.json()).message||''}catch(e){}throw new Error('gravação '+r.status+(d?': '+d:''))}m.textContent='Salvo. O site atualiza em 1 a 2 minutos.';m.className='msg ok'}
   catch(err){m.textContent='Não foi possível salvar ('+err.message+'). Confira a chave ou use "Copiar config.json".';m.className='msg bad'}};
 async function carregar(){const tk=ls.get('escala_token','');
-  try{let t;if(tk){const r=await fetch(`https://api.github.com/repos/${REPO}/contents/config.json?ref=main`,{headers:{Authorization:'Bearer '+tk,Accept:'application/vnd.github.raw+json'}});if(r.ok)t=await r.text()}
+  try{let t;if(tk){const r=await fetch(`https://api.github.com/repos/${REPO}/contents/config.json?ref=main&raw=1&t=${Date.now()}`,{headers:{Authorization:'Bearer '+tk,Accept:'application/vnd.github.raw+json'},cache:'no-store'});if(r.ok)t=await r.text()}
     if(!t){const r=await fetch('config.json?'+Date.now(),{cache:'no-store'});t=await r.text()}
     C=JSON.parse(t);X$.montar(C);
     C.operadores=C.operadores||[];C.posicaoInicial=C.posicaoInicial||{};C.revezamento=C.revezamento||{tipo:'nenhum'};C.vesperas=C.vesperas||{};C.sabados=C.sabados||{};C.ferias=C.ferias||[];C.naoJuntos=C.naoJuntos||[];C.suporte=C.suporte||[];C.folgaFixa=C.folgaFixa||{};
