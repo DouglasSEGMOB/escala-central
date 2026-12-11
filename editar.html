@@ -189,7 +189,7 @@ $('copiar').onclick=async()=>{const vagas=X$.P.filter(p=>!C.posicaoInicial[p]);i
 $('salvar').onclick=async()=>{const tk=ls.get('escala_token','');const m=$('msgSalvar');
   if(!tk){m.textContent='Sem chave de acesso: guarde a chave no quadro abaixo ou use "Copiar config.json".';m.className='msg bad';return}
   const vagas=X$.P.filter(p=>!C.posicaoInicial[p]);if(vagas.length){m.textContent=`Não salvei: ${vagas.join(', ')} sem pessoa. Preencha o item 3 (ou aperte F5 para voltar ao que está no site).`;m.className='msg bad';return}
-  if(!confirm('Salvar a escala no site?'))return;
+  if(!window.__conf){window.__conf=true;m.textContent='Clique de novo em "Salvar no site" para confirmar.';m.className='msg';setTimeout(()=>{window.__conf=false},10000);return}window.__conf=false;
   m.textContent='Salvando...';m.className='msg';
   try{const h={Authorization:'Bearer '+tk,Accept:'application/vnd.github+json'};
     const g=await fetch(`https://api.github.com/repos/${REPO}/contents/config.json?ref=main`,{headers:h});if(!g.ok)throw new Error('leitura '+g.status);const cur=await g.json();
