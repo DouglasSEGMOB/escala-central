@@ -61,3 +61,17 @@ function montar(cfg){
   return{P,MAN,GRADE,DIAS,inicio,fim,ops,ativos,tipo,desde,posDe,posOp,code,fer,retorno,conflitos,sabados:map,folgaSab:fd}}
 window.Escala={montar,P,MAN,GRADE,DIAS,PARES,iso,parse,add,mon,okD};
 })();
+/* Botões de navegação da coordenação */
+(function(){
+  const run=()=>{const host=document.querySelector('.brand');if(!host||document.getElementById('navCoord'))return;
+    const pag=(location.pathname.split('/').pop()||'index.html');
+    let coord=false;try{coord=Object.keys(JSON.parse(localStorage.getItem('escala_nomes')||'{}')).length>0||!!localStorage.getItem('escala_token')}catch(e){}
+    if(pag==='index.html'&&!coord)return;
+    const links=[['./','Ver site','index.html'],['editar.html','Editar escala','editar.html'],['guia.html','Guia','guia.html']];
+    const nav=document.createElement('nav');nav.id='navCoord';nav.setAttribute('aria-label','Coordenação');
+    nav.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin-left:auto';
+    links.forEach(([h,t,p])=>{const a=document.createElement('a');a.href=h;a.textContent=t;const at=p===pag;
+      a.style.cssText='text-decoration:none;font-weight:700;font-size:14px;padding:8px 14px;border-radius:8px;border:1px solid #6e3df7;'+(at?'background:#6e3df7;color:#fff':'color:#6e3df7');if(at)a.setAttribute('aria-current','page');nav.appendChild(a)});
+    host.style.width='100%';host.appendChild(nav)};
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();
+})();

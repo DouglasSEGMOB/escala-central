@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Guia da escala · SegMob</title>
+<link rel="icon" href="logo.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0a1c);--ink:light-dark(#180049,#ece8ff);--sub:light-dark(#544a68,#b3abc9);--line:light-dark(#e6e1f2,#2a2342);--soft:light-dark(#f4f1fe,#1a1430);--acc:#6e3df7;--warn:#b06d0a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Hanken Grotesk",system-ui,sans-serif}
+.band{padding:18px max(4vw,16px);max-width:900px;margin:0 auto}
+.brand{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.brand img{height:44px;border-radius:8px}
+h1{font-size:clamp(26px,4vw,36px);margin:0;font-weight:800;letter-spacing:-.02em}
+h2{font-size:22px;margin:32px 0 8px;line-height:1.2}
+p,li{max-width:70ch}
+ol li,ul li{margin:6px 0}
+.sub,.muted{color:var(--sub)}
+.box{background:var(--soft);border-radius:12px;padding:14px 16px;margin:14px 0}
+.warn{border-left:4px solid var(--warn)}
+.toc{columns:2;column-gap:24px;padding-left:18px}
+@media(max-width:600px){.toc{columns:1}}
+code{background:var(--soft);border-radius:4px;padding:1px 5px}
+a{color:var(--acc)}
+</style>
+</head>
+<body>
+<div class="band">
+  <div class="brand"><img src="logo.png" alt="SegMob"><h1>Guia da escala</h1></div>
+  <p class="sub">Como ver, alterar e publicar a escala da Central de Agendamento. Para a coordenação.</p>
+
+  <div class="box">
+    <b>Resumo em uma linha:</b> altere na página <a href="editar.html">Editar escala</a>, confira o item 8 e salve. O site atualiza sozinho em 1 a 2 minutos. Ninguém precisa escrever código.
+  </div>
+
+  <ol class="toc">
+    <li><a href="#paginas">As três páginas</a></li>
+    <li><a href="#primeiro">Primeiro acesso em um computador</a></li>
+    <li><a href="#posicao">Trocar quem fica em cada posição</a></li>
+    <li><a href="#revez">Revezamento manhã e tarde</a></li>
+    <li><a href="#folga">Folga fixa de quem trabalha no sábado</a></li>
+    <li><a href="#restr">Suporte técnico e quem não pode faltar junto</a></li>
+    <li><a href="#ferias">Lançar férias</a></li>
+    <li><a href="#sabado">Trocar a equipe de um sábado</a></li>
+    <li><a href="#feriado">Feriados</a></li>
+    <li><a href="#salvar">Conferir e salvar</a></li>
+    <li><a href="#link">Enviar a escala ao operador</a></li>
+    <li><a href="#pessoa">Entrou ou saiu alguém</a></li>
+    <li><a href="#erro">Se algo der errado</a></li>
+  </ol>
+
+  <h2 id="paginas">1. As três páginas</h2>
+  <ul>
+    <li><b>Ver site</b> (<a href="./">página inicial</a>): a escala para todos. Abas Hoje (pausas piscando na hora), Semana e Minha escala.</li>
+    <li><b>Editar escala</b> (<a href="editar.html">editar.html</a>): onde a coordenação muda a escala.</li>
+    <li><b>Guia</b>: esta página.</li>
+  </ul>
+  <p>Os botões Ver site, Editar escala e Guia aparecem no topo das páginas. No site principal eles só aparecem no computador da coordenação (depois de carregar a lista de nomes).</p>
+
+  <h2 id="primeiro">2. Primeiro acesso em um computador</h2>
+  <ol>
+    <li>Abra <b>Editar escala</b>.</li>
+    <li>No item 1, clique em "Carregar lista de nomes" e escolha o arquivo <code>equipe-nomes.json</code>, que fica na pasta OPERAÇÕES (fora da pasta do site).</li>
+    <li>Pronto: os nomes aparecem no lugar dos códigos (OP01, OP02...) neste computador.</li>
+  </ol>
+  <div class="box warn">Os nomes nunca vão para o site público. Por isso o arquivo de nomes fica guardado na pasta OPERAÇÕES e não deve ser enviado ao GitHub. Se mudar algum nome, use "Baixar lista de nomes" e substitua o arquivo na pasta.</div>
+
+  <h2 id="posicao">3. Trocar quem fica em cada posição</h2>
+  <ol>
+    <li>Em <b>Editar escala</b>, item 3, escolha o nome de cada posição (P1 a P5 manhã, P6 a P10 tarde).</li>
+    <li>Quem já foi escolhido some das outras listas. Para trocar duas pessoas, ponha uma delas em "— vago —" primeiro.</li>
+    <li>A pessoa assume automaticamente as pausas e o intervalo da posição.</li>
+  </ol>
+  <p class="muted">Vale para a semana de início. Com revezamento, as semanas seguintes trocam sozinhas.</p>
+
+  <h2 id="revez">4. Revezamento manhã e tarde</h2>
+  <ol>
+    <li>Item 2: escolha a frequência (sem revezamento, semanal, quinzenal ou mensal) e a data a partir da qual vale.</li>
+    <li>Os pares são fixos: P1↔P6, P2↔P7, P3↔P8, P4↔P9, P5↔P10. Quem está em P1 numa semana vai para P6 na seguinte, com as pausas de P6.</li>
+    <li>No item 8 aparece quem fica de manhã nas próximas semanas, para conferir.</li>
+  </ol>
+
+  <h2 id="folga">5. Folga fixa de quem trabalha no sábado</h2>
+  <ol>
+    <li>Item 4, coluna "Folga quando trabalha sábado": escolha seg, ter, qua, qui ou sex. "Automática" deixa o site escolher entre quarta, quinta e sexta.</li>
+    <li>Duas pessoas com o mesmo dia fixo nunca caem no mesmo sábado.</li>
+    <li>Dica: espalhe quarta, quinta e sexta entre as pessoas de cada turno.</li>
+  </ol>
+
+  <h2 id="restr">6. Suporte técnico e quem não pode faltar junto</h2>
+  <ul>
+    <li><b>Suporte técnico</b> (item 4): marque quem faz suporte. No máximo 1 delas trabalha em cada sábado.</li>
+    <li><b>Não pode faltar junto com</b> (item 4): escolha a outra pessoa. As duas nunca ficam de folga no mesmo dia útil pelo rodízio. Se as férias coincidirem, o site mostra um aviso.</li>
+    <li><b>Véspera que trabalha</b> (item 4): em 24/12 e 31/12 metade da equipe trabalha de manhã em cada dia. Quem trabalha numa véspera folga na outra.</li>
+  </ul>
+
+  <h2 id="ferias">7. Lançar férias</h2>
+  <ol>
+    <li>Item 5, "Lançar férias".</li>
+    <li>Escolha a pessoa, a data de início e quantos dias. O retorno aparece calculado ao lado (pula domingo e feriado).</li>
+    <li>Durante as férias, a pessoa sai do rodízio de sábado e a posição fica marcada como férias.</li>
+  </ol>
+
+  <h2 id="sabado">8. Trocar a equipe de um sábado</h2>
+  <ol>
+    <li>Item 6, "Ajustar um sábado".</li>
+    <li>Escolha a data (tem que ser sábado) e as 3 pessoas. A ordem define a folga de quem não tem folga fixa: 1ª quarta, 2ª quinta, 3ª sexta.</li>
+    <li>Para voltar ao rodízio automático, clique em Remover.</li>
+  </ol>
+
+  <h2 id="feriado">9. Feriados</h2>
+  <p>Item 7: datas separadas por vírgula, no formato ano-mês-dia (ex.: 2027-04-21). Em "Sábados sem expediente" vão os sábados em que a central não abre.</p>
+
+  <h2 id="salvar">10. Conferir e salvar</h2>
+  <ol>
+    <li>Olhe o item 8. Verde = tudo certo. Vermelho = algo a revisar (turno com menos de 4 pessoas, 2 do suporte no mesmo sábado, duas pessoas que não podem faltar juntas).</li>
+    <li>Clique em <b>Copiar config.json</b>.</li>
+    <li>Clique em <b>Abrir config.json no GitHub</b> (precisa estar logado na conta DouglasSEGMOB).</li>
+    <li>Clique no lápis (Edit this file), apague todo o texto (Ctrl+A e Delete), cole (Ctrl+V).</li>
+    <li>Clique em <b>Commit changes</b> e confirme. O site atualiza em 1 a 2 minutos.</li>
+  </ol>
+  <div class="box">Com a chave de acesso do GitHub cadastrada (item 8, "Chave de acesso"), basta clicar em <b>Salvar no site</b>, sem copiar e colar. A chave fica só no navegador de quem cadastrou.</div>
+  <p class="muted">Não é preciso entender nem editar o texto colado: ele é gerado pela página. Só não altere nada à mão.</p>
+
+  <h2 id="link">11. Enviar a escala ao operador</h2>
+  <ol>
+    <li>Cada pessoa tem um código (OP01, OP02...), que aparece no item 4.</li>
+    <li>O link dela é o endereço do site com o código no fim, por exemplo: <code>douglassegmob.github.io/escala-central/#OP07</code>.</li>
+    <li>Ela vê os horários de hoje, o turno e as pausas das próximas semanas e as folgas. O link continua valendo quando ela troca de posição.</li>
+  </ol>
+
+  <h2 id="pessoa">12. Entrou ou saiu alguém</h2>
+  <ul>
+    <li><b>Entrou:</b> item 4, "Adicionar pessoa", digite o nome, depois coloque na posição (item 3). Use "Baixar lista de nomes" e substitua o arquivo na pasta OPERAÇÕES.</li>
+    <li><b>Saiu:</b> tire a pessoa da posição (item 3, "— vago —"), depois "Remover" no item 4.</li>
+  </ul>
+
+  <h2 id="erro">13. Se algo der errado</h2>
+  <ul>
+    <li><b>O site não mudou:</b> espere 2 minutos e recarregue a página (Ctrl+F5).</li>
+    <li><b>Aviso de erro na configuração:</b> abra Editar escala, confira e salve de novo pelo item 10. O site continua mostrando a última versão válida para quem já tinha aberto.</li>
+    <li><b>Nomes sumiram:</b> carregue de novo o <code>equipe-nomes.json</code> (item 1).</li>
+    <li><b>Para voltar a uma versão anterior:</b> no GitHub, abra config.json, clique em History e copie o conteúdo da versão desejada.</li>
+  </ul>
+  <p class="muted">Proposta sujeita a validação do jurídico/RH. Escalas e horários podem ser ajustados conforme a operação, com aviso prévio.</p>
+</div>
+<script src="engine.js"></script>
+</body>
+</html>
