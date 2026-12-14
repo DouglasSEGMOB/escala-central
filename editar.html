@@ -61,7 +61,7 @@ pre{background:var(--soft);border-radius:8px;padding:10px;overflow:auto;max-heig
   </section>
 
   <section class="panel"><h2>3. Quem começa em cada posição</h2>
-    <p class="muted">Vale para a semana de início. Com revezamento, o site troca sozinho as semanas seguintes. Um nome escolhido some das outras listas.</p>
+    <p class="muted">Vale para a semana de início. Com revezamento, o site troca sozinho as semanas seguintes. Basta escolher a pessoa: quem estava na posição troca de lugar com ela automaticamente.</p>
     <div class="grid" id="posicoes"></div>
   </section>
 
@@ -101,7 +101,7 @@ pre{background:var(--soft);border-radius:8px;padding:10px;overflow:auto;max-heig
     <p class="msg" id="msgSalvar"></p>
     <div class="panel" style="margin-top:12px;background:var(--soft)"><h2 style="font-size:16px">Chave de acesso do GitHub (para o botão Salvar no site)</h2>
       <p class="muted" id="tkStatus"></p>
-      <p class="muted">Crie em github.com → Settings → Developer settings → Fine-grained tokens, com acesso só ao repositório escala-central e permissão "Contents: Read and write". Cole aqui; ela fica guardada só neste navegador. Sem a chave, use "Copiar config.json" e cole no arquivo pelo GitHub.</p>
+      <p class="muted">Precisa só uma vez em cada navegador. 1) Clique em <a href="https://github.com/settings/personal-access-tokens/new?name=escala-central-navegador&amp;description=Salvar+escala+da+Central&amp;target_name=segmob-central&amp;expires_in=90&amp;contents=write" target="_blank" rel="noopener"><b>Criar chave no GitHub</b></a> (já vem preenchido; se o nome já existir, acrescente um número). 2) Clique em "Generate token" e no ícone de copiar. 3) Volte aqui, cole no campo abaixo e clique em "Guardar chave".</p>
       <div class="row"><label style="flex:1">Chave (cole aqui com Ctrl+V)<input type="text" id="token" autocomplete="off" spellcheck="false" placeholder="github_pat_..."></label><button id="colarTk">Colar da área de transferência</button><button id="guardarTk" class="pri">Guardar chave</button><button id="esquecer">Apagar chave</button></div>
       <input type="checkbox" id="lembrar" checked hidden>
     </div>
@@ -136,7 +136,7 @@ function render(){
   $('inicio').value=C.inicio;$('fim').value=C.fim;$('rvTipo').value=(C.revezamento||{}).tipo||'nenhum';$('rvDesde').value=(C.revezamento||{}).aPartirDe||C.inicio;
   $('feriados').value=(C.feriados||[]).join(', ');$('semsab').value=(C.semExpedienteSabado||[]).join(', ');
   const usados=p=>new Set(Object.entries(C.posicaoInicial).filter(([q,o])=>q!==p&&o).map(([,o])=>o));
-  $('posicoes').innerHTML=X$.P.map(p=>`<label>${p} · ${X$.MAN.includes(p)?'manhã':'tarde'}<select data-pos="${p}">${opt(C.posicaoInicial[p]||'',ops().filter(o=>!usados(p).has(o)),'— vago —')}</select></label>`).join('');
+  $('posicoes').innerHTML=X$.P.map(p=>`<label>${p} · ${X$.MAN.includes(p)?'manhã':'tarde'}<select data-pos="${p}">${opt(C.posicaoInicial[p]||'',ops(),C.posicaoInicial[p]?'':'— escolha —')}</select></label>`).join('');
   const vd=vesDatas();$('thVes').hidden=!vd.length;
   const posDe=o=>X$.P.find(p=>C.posicaoInicial[p]===o);const ordem=[...ops()].sort((a,b)=>{const pa=posDe(a),pb=posDe(b);return(pa?X$.P.indexOf(pa):99)-(pb?X$.P.indexOf(pb):99)||a.localeCompare(b)});
   $('pessoas').innerHTML=ordem.map(o=>{const par=(C.naoJuntos||[]).find(a=>a.includes(o));const pv=par?(par[0]===o?par[1]:par[0]):'';
@@ -154,7 +154,7 @@ function render(){
   bind();previa();
 }
 function bind(){
-  document.querySelectorAll('[data-pos]').forEach(s=>s.onchange=()=>{C.posicaoInicial[s.dataset.pos]=s.value;render()});
+  document.querySelectorAll('[data-pos]').forEach(s=>s.onchange=()=>{const p=s.dataset.pos,nv=s.value,ant=C.posicaoInicial[p]||'';const q=X$.P.find(x=>x!==p&&C.posicaoInicial[x]===nv);if(q){if(ant)C.posicaoInicial[q]=ant;else delete C.posicaoInicial[q]}C.posicaoInicial[p]=nv;render();if(q){$('topo').textContent=`Trocado: ${nm(nv)} foi para ${p} e ${ant?nm(ant):'ninguém'} foi para ${q}.`;$('topo').className='msg ok'}});
   document.querySelectorAll('[data-nome]').forEach(i=>i.onchange=()=>{const v=i.value.trim().slice(0,80);if(v)NOMES[i.dataset.nome]=v;else delete NOMES[i.dataset.nome];salvarNomes();render()});
   document.querySelectorAll('[data-ff]').forEach(s=>s.onchange=()=>{C.folgaFixa=C.folgaFixa||{};if(s.value)C.folgaFixa[s.dataset.ff]=s.value;else delete C.folgaFixa[s.dataset.ff];previa()});
   document.querySelectorAll('[data-sup]').forEach(c=>c.onchange=()=>{const o=c.dataset.sup;C.suporte=(C.suporte||[]).filter(x=>x!==o);if(c.checked)C.suporte.push(o);previa()});
@@ -193,7 +193,7 @@ function previa(){
   const supN=[...sup].map(nmc).join(', ')||'ninguém marcado';
   const pares=(limpo().naoJuntos||[]).map(([a,b])=>`${nmc(a)} e ${nmc(b)}`).join('; ')||'nenhum par marcado';
   const li=(ok,txt,det)=>`<li class="${ok?'ok':'bad'}">${ok?'✔':'✖'} ${txt}${det?`: <b>${det}</b>`:''}</li>`;
-  const algum=supSab.length||njc.length||tc.length;
+  const algum=supSab.length||njc.length||tc.length;window.__regrasOK=!algum;
   $('alertas').style.borderColor=algum?'var(--bad)':'var(--ok)';
   $('alertas').innerHTML=`<h2>${algum?'Atenção: regras com conflito':'Regras conferidas'}</h2><ul class="al" style="list-style:none;padding:0;margin:0">
   ${li(!supSab.length,`Suporte técnico (${esc(supN)}): no máximo 1 por sábado`,supSab.map(([k,t])=>`${fmt(parse(k))} com ${t.filter(o=>sup.has(o)).map(nmc).join(' e ')}`).map(esc).join(' · '))}
@@ -214,7 +214,7 @@ $('copiar').onclick=async()=>{const vagas=X$.P.filter(p=>!C.posicaoInicial[p]);i
 $('salvar').onclick=async()=>{const tk=ls.get('escala_token','');const m=$('msgSalvar');
   if(!tk){m.textContent='Sem chave de acesso: guarde a chave no quadro abaixo ou use "Copiar config.json".';m.className='msg bad';return}
   const vagas=X$.P.filter(p=>!C.posicaoInicial[p]);if(vagas.length){m.textContent=`Não salvei: ${vagas.join(', ')} sem pessoa. Preencha o item 3 (ou aperte F5 para voltar ao que está no site).`;m.className='msg bad';return}
-  if(!window.__conf){window.__conf=true;m.textContent='Clique de novo em "Salvar no site" para confirmar.';m.className='msg';setTimeout(()=>{window.__conf=false},10000);return}window.__conf=false;
+  if(window.__regrasOK===false){m.textContent='Não salvei: há regra com conflito (quadro vermelho acima). Desfaça a última mudança ou aperte F5 para voltar ao que está no site.';m.className='msg bad';return}
   m.textContent='Salvando...';m.className='msg';
   try{const h={Authorization:'Bearer '+tk,Accept:'application/vnd.github+json'};
     const g=await fetch(`https://api.github.com/repos/${REPO}/contents/config.json?ref=main&t=${Date.now()}`,{headers:h,cache:'no-store'});if(!g.ok)throw new Error('leitura '+g.status);const cur=await g.json();if(!cur.sha)throw new Error('sem versão atual');
