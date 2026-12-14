@@ -99,11 +99,13 @@ window.Escala={montar,P,MAN,GRADE,DIAS,PARES,iso,parse,add,mon,okD};
     const f=d.querySelector('form'),i=d.querySelector('input'),m=d.querySelector('.sMsg');
     f.onsubmit=async ev=>{ev.preventDefault();if(!i.value.trim()){m.textContent='Digite a senha.';m.style.color='#c0392b';return}
       m.textContent='Conferindo...';m.style.color='#1d1640';
-      try{const n=await abrir(i.value.trim());localStorage.setItem('escala_nomes',JSON.stringify(n));m.textContent='Pronto! Carregando os nomes...';m.style.color='#1e8e3e';setTimeout(()=>location.reload(),600)}
+      try{const n=await abrir(i.value.trim());localStorage.setItem('escala_nomes',JSON.stringify(n));localStorage.setItem('escala_senha',JSON.stringify(i.value.trim()));localStorage.setItem('escala_nomes_pub',JSON.stringify(JSON.stringify(n)));m.textContent='Pronto! Carregando os nomes...';m.style.color='#1e8e3e';setTimeout(()=>location.reload(),600)}
       catch(e){m.textContent=e.message==='arquivo'?'Não encontrei a lista protegida no site. Avise o Douglas.':'Senha incorreta. Confira e tente de novo.';m.style.color='#c0392b'}};
     return d}
   window.EscalaSenha={temNomes,caixa};
-  const run=()=>{if(temNomes())return;
+  const atualizar=async()=>{let s='';try{s=JSON.parse(localStorage.getItem('escala_senha')||'""')}catch(x){}if(!s)return;
+    try{let pub='';try{pub=JSON.parse(localStorage.getItem('escala_nomes_pub')||'""')}catch(x){}if(pub&&pub!==localStorage.getItem('escala_nomes'))return;const n=await abrir(s),j=JSON.stringify(n);if(j!==localStorage.getItem('escala_nomes')){localStorage.setItem('escala_nomes',j);localStorage.setItem('escala_nomes_pub',JSON.stringify(j));if(!sessionStorage.getItem('nomesRec')){sessionStorage.setItem('nomesRec','1');location.reload()}}}catch(x){}};
+  const run=()=>{if(temNomes()){atualizar();return}
     const host=document.getElementById('senhaHost');if(host){host.appendChild(caixa());return}
     const pag=(location.pathname.split('/').pop()||'index.html');if(pag!=='index.html'||document.getElementById('lnkSenha'))return;
     const add=()=>{const f=document.getElementById('rodape');if(!f||!f.textContent||document.getElementById('lnkSenha'))return;

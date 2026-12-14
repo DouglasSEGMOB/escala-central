@@ -44,6 +44,8 @@ pre{background:var(--soft);border-radius:8px;padding:10px;overflow:auto;max-heig
 
   <section class="panel"><h2>1. Nomes da equipe</h2>
     <div id="senhaHost"></div>
+    <div class="row" id="pubNomes" style="margin-top:10px"><label>Senha da equipe<input type="password" id="senhaPub" autocomplete="current-password" placeholder="mesma senha de ver os nomes"></label><button id="bPubNomes">Publicar nomes no site</button></div>
+    <p class="msg" id="msgNomes"></p>
     <p class="muted">Jeito mais fácil: digite a senha da equipe no quadro acima (uma vez por computador). Outra opção: carregar o arquivo equipe-nomes.json. Os nomes ficam só neste navegador.</p>
     <div class="row"><label>Carregar lista de nomes<input type="file" id="fNomes" accept=".json,application/json"></label><button id="bNomes">Baixar lista de nomes</button></div>
   </section>
@@ -217,8 +219,34 @@ $('salvar').onclick=async()=>{const tk=ls.get('escala_token','');const m=$('msgS
   try{const h={Authorization:'Bearer '+tk,Accept:'application/vnd.github+json'};
     const g=await fetch(`https://api.github.com/repos/${REPO}/contents/config.json?ref=main&t=${Date.now()}`,{headers:h,cache:'no-store'});if(!g.ok)throw new Error('leitura '+g.status);const cur=await g.json();if(!cur.sha)throw new Error('sem versão atual');
     const r=await fetch(`https://api.github.com/repos/${REPO}/contents/config.json`,{method:'PUT',headers:h,body:JSON.stringify({message:'Atualiza escala',content:b64(texto()),sha:cur.sha,branch:'main'})});
-    if(!r.ok){let d='';try{d=(await r.json()).message||''}catch(e){}throw new Error('gravação '+r.status+(d?': '+d:''))}m.textContent='Salvo. O site atualiza em 1 a 2 minutos.';m.className='msg ok'}
+    if(!r.ok){let d='';try{d=(await r.json()).message||''}catch(e){}throw new Error('gravação '+r.status+(d?': '+d:''))}m.textContent='Salvo. O site atualiza em 1 a 2 minutos.';m.className='msg ok';const sp=ls.get('escala_senha','');if(sp&&ls.get('escala_nomes_pub','')!==JSON.stringify(NOMES))publicarNomes(sp,true)}
   catch(err){m.textContent='Não foi possível salvar ('+err.message+'). Confira a chave ou use "Copiar config.json".';m.className='msg bad'}};
+
+/* Publicar nomes protegidos (nomes.enc.json) */
+const _b64u=u=>{let s='';u.forEach(c=>s+=String.fromCharCode(c));return btoa(s)},_u64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function _chave(senha,salt,it,uso){const b=await crypto.subtle.importKey('raw',new TextEncoder().encode(senha),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt,iterations:it},b,{name:'AES-GCM',length:256},false,[uso])}
+async function publicarNomes(senha,silencioso){const m=$('msgNomes'),tk=ls.get('escala_token','');
+  const fim=(t,c)=>{m.textContent=t;m.className='msg '+(c||'')};
+  if(!tk){if(!silencioso)fim('Sem chave de acesso: guarde a chave no item 8.','bad');return false}
+  if(!senha){if(!silencioso)fim('Digite a senha da equipe.','bad');return false}
+  if(!Object.keys(NOMES).length){fim('Não há nomes para publicar.','bad');return false}
+  fim('Publicando nomes...');
+  try{const h={Authorization:'Bearer '+tk,Accept:'application/vnd.github+json'};
+    const g=await fetch(`https://api.github.com/repos/${REPO}/contents/nomes.enc.json?ref=main&t=${Date.now()}`,{headers:h,cache:'no-store'});
+    let sha;if(g.ok){const cur=await g.json();sha=cur.sha;const e=JSON.parse(new TextDecoder().decode(_u64(cur.content.replace(/\s/g,''))));
+      try{const k=await _chave(senha,_u64(e.salt),e.it,'decrypt');await crypto.subtle.decrypt({name:'AES-GCM',iv:_u64(e.iv)},k,_u64(e.ct))}catch(x){fim('Senha da equipe incorreta. Os nomes não foram publicados.','bad');return false}}
+    else if(g.status!==404)throw new Error('leitura '+g.status);
+    const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),it=600000,k=await _chave(senha,salt,it,'encrypt');
+    const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},k,new TextEncoder().encode(JSON.stringify(NOMES))));
+    const txt=JSON.stringify({v:1,kdf:'PBKDF2-SHA256',it,salt:_b64u(salt),iv:_b64u(iv),ct:_b64u(ct)});
+    const body={message:'Atualiza nomes da equipe',content:b64(txt),branch:'main'};if(sha)body.sha=sha;
+    const r=await fetch(`https://api.github.com/repos/${REPO}/contents/nomes.enc.json`,{method:'PUT',headers:h,body:JSON.stringify(body)});
+    if(!r.ok){let d='';try{d=(await r.json()).message||''}catch(e){}throw new Error('gravação '+r.status+(d?': '+d:''))}
+    ls.set('escala_senha',senha);ls.set('escala_nomes_pub',JSON.stringify(NOMES));
+    fim('Nomes publicados. Em 1 a 2 minutos todos que já digitaram a senha passam a ver os nomes novos.','ok');return true}
+  catch(err){fim('Não foi possível publicar os nomes ('+err.message+').','bad');return false}}
+$('senhaPub').value=ls.get('escala_senha','');
+$('bPubNomes').onclick=()=>publicarNomes($('senhaPub').value.trim(),false);
 async function carregar(){const tk=ls.get('escala_token','');
   try{let t;if(tk){const r=await fetch(`https://api.github.com/repos/${REPO}/contents/config.json?ref=main&raw=1&t=${Date.now()}`,{headers:{Authorization:'Bearer '+tk,Accept:'application/vnd.github.raw+json'},cache:'no-store'});if(r.ok)t=await r.text()}
     if(!t){const r=await fetch('config.json?'+Date.now(),{cache:'no-store'});t=await r.text()}
