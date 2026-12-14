@@ -58,13 +58,13 @@ a{color:var(--acc)}
     <li><b>Editar escala</b> (<a href="editar.html">editar.html</a>): onde a coordenação muda a escala.</li>
     <li><b>Guia</b>: esta página.</li>
   </ul>
-  <p>Os botões Ver site, Editar escala e Guia aparecem no topo das páginas. No site principal eles só aparecem no computador da coordenação (depois de carregar a lista de nomes).</p>
+  <p>Os botões Ver site, Editar escala e Guia aparecem no topo das páginas. No site principal eles só aparecem no computador da coordenação (depois de digitar a senha da equipe).</p>
 
   <h2 id="primeiro">2. Primeiro acesso em um computador</h2>
   <ol>
     <li>Abra <b>Editar escala</b>.</li>
-    <li>No item 1, clique em "Carregar lista de nomes" e escolha o arquivo <code>equipe-nomes.json</code>, que fica na pasta OPERAÇÕES (fora da pasta do site).</li>
-    <li>Pronto: os nomes aparecem no lugar dos códigos (OP01, OP02...) neste computador.</li>
+    <li>Abra o site e clique em "Ver com nomes (coordenação)", no fim da página (ou abra Editar escala, item 1). Digite a senha da equipe e clique em Entrar. É uma vez só por computador.</li>
+    <li>Pronto: os nomes aparecem no lugar dos códigos (OP01, OP02...) neste computador. Outra opção, sem senha: no item 1, carregar o arquivo <code>equipe-nomes.json</code> da pasta OPERAÇÕES.</li>
   </ol>
   <div class="box warn">Os nomes nunca vão para o site público. Por isso o arquivo de nomes fica guardado na pasta OPERAÇÕES e não deve ser enviado ao GitHub. Se mudar algum nome, use "Baixar lista de nomes" e substitua o arquivo na pasta.</div>
 
@@ -134,7 +134,7 @@ a{color:var(--acc)}
 
   <h2 id="pessoa">12. Entrou ou saiu alguém</h2>
   <ul>
-    <li><b>Entrou:</b> item 4, "Adicionar pessoa", digite o nome, depois coloque na posição (item 3). Use "Baixar lista de nomes" e substitua o arquivo na pasta OPERAÇÕES.</li>
+    <li><b>Entrou:</b> item 4, "Adicionar pessoa", digite o nome, depois coloque na posição (item 3). Use "Baixar lista de nomes", substitua o arquivo na pasta OPERAÇÕES e peça ao Douglas para atualizar a lista protegida por senha.</li>
     <li><b>Saiu:</b> tire a pessoa da posição (item 3, "— vago —"), depois "Remover" no item 4.</li>
   </ul>
 
@@ -142,7 +142,7 @@ a{color:var(--acc)}
   <ul>
     <li><b>O site não mudou:</b> espere 2 minutos e recarregue a página (Ctrl+F5).</li>
     <li><b>Aviso de erro na configuração:</b> abra Editar escala, confira e salve de novo pelo item 10. O site continua mostrando a última versão válida para quem já tinha aberto.</li>
-    <li><b>Nomes sumiram:</b> carregue de novo o <code>equipe-nomes.json</code> (item 1).</li>
+    <li><b>Nomes sumiram:</b> digite de novo a senha da equipe (ou carregue o <code>equipe-nomes.json</code> no item 1).</li>
     <li><b>Para voltar a uma versão anterior:</b> no GitHub, abra config.json, clique em History e copie o conteúdo da versão desejada.</li>
   </ul>
   <p class="muted">Proposta sujeita a validação do jurídico/RH. Escalas e horários podem ser ajustados conforme a operação, com aviso prévio.</p>

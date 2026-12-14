@@ -82,3 +82,34 @@ window.Escala={montar,P,MAN,GRADE,DIAS,PARES,iso,parse,add,mon,okD};
   const sp=document.createElement('div');sp.style.marginTop='6px';sp.append(a,' ·',g);f.appendChild(sp)};
   const obs=new MutationObserver(()=>{if(document.getElementById('rodape')?.textContent){run()}});
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{run();obs.observe(document.body,{childList:true,subtree:true})});else{run();obs.observe(document.body,{childList:true,subtree:true})}})();
+/* Nomes protegidos por senha (nomes.enc.json: AES-GCM, chave PBKDF2-SHA256) */
+(function(){
+  const temNomes=()=>{try{return Object.keys(JSON.parse(localStorage.getItem('escala_nomes')||'{}')).length>0}catch(e){return false}};
+  const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+  async function abrir(senha){
+    const r=await fetch('nomes.enc.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error('arquivo');
+    const e=await r.json(),base=await crypto.subtle.importKey('raw',new TextEncoder().encode(senha),'PBKDF2',false,['deriveKey']);
+    const k=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:b64(e.salt),iterations:e.it},base,{name:'AES-GCM',length:256},false,['decrypt']);
+    const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(e.iv)},k,b64(e.ct));return JSON.parse(new TextDecoder().decode(pt))}
+  function caixa(){const d=document.createElement('div');d.id='caixaSenha';
+    d.style.cssText='margin:12px 0;padding:14px;border:2px solid #6e3df7;border-radius:12px;background:#f4f0ff;color:#1d1640;font-size:15px';
+    d.innerHTML='<b>Ver os nomes da equipe</b><div style="margin:6px 0 10px">Digite a senha da equipe. Só precisa fazer isso uma vez neste computador.</div>'+
+      '<form style="display:flex;gap:8px;flex-wrap:wrap"><input type="password" autocomplete="current-password" placeholder="Senha da equipe" style="flex:1;min-width:180px;padding:10px;font-size:16px;border:1px solid #b9a8f5;border-radius:8px">'+
+      '<button type="submit" style="padding:10px 18px;font-size:16px;font-weight:700;border:0;border-radius:8px;background:#6e3df7;color:#fff;cursor:pointer">Entrar</button></form><div class="sMsg" style="margin-top:8px;font-weight:600"></div>';
+    const f=d.querySelector('form'),i=d.querySelector('input'),m=d.querySelector('.sMsg');
+    f.onsubmit=async ev=>{ev.preventDefault();if(!i.value.trim()){m.textContent='Digite a senha.';m.style.color='#c0392b';return}
+      m.textContent='Conferindo...';m.style.color='#1d1640';
+      try{const n=await abrir(i.value.trim());localStorage.setItem('escala_nomes',JSON.stringify(n));m.textContent='Pronto! Carregando os nomes...';m.style.color='#1e8e3e';setTimeout(()=>location.reload(),600)}
+      catch(e){m.textContent=e.message==='arquivo'?'Não encontrei a lista protegida no site. Avise o Douglas.':'Senha incorreta. Confira e tente de novo.';m.style.color='#c0392b'}};
+    return d}
+  window.EscalaSenha={temNomes,caixa};
+  const run=()=>{if(temNomes())return;
+    const host=document.getElementById('senhaHost');if(host){host.appendChild(caixa());return}
+    const pag=(location.pathname.split('/').pop()||'index.html');if(pag!=='index.html'||document.getElementById('lnkSenha'))return;
+    const add=()=>{const f=document.getElementById('rodape');if(!f||!f.textContent||document.getElementById('lnkSenha'))return;
+      const a=document.createElement('a');a.id='lnkSenha';a.href='#';a.textContent='Ver com nomes (coordenação)';a.style.cssText='display:inline-block;margin-top:6px;color:inherit;font-weight:700';
+      a.onclick=ev=>{ev.preventDefault();if(document.getElementById('caixaSenha'))return;const c=caixa(),mn=document.querySelector('main')||document.body;mn.prepend(c);c.scrollIntoView({behavior:'smooth'});c.querySelector('input').focus()};
+      const dv=document.createElement('div');dv.appendChild(a);f.appendChild(dv)};
+    add();new MutationObserver(add).observe(document.body,{childList:true,subtree:true})};
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();
+})();
