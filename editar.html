@@ -93,7 +93,7 @@ pre{background:var(--soft);border-radius:8px;padding:10px;overflow:auto;max-heig
     <div class="row" style="margin-top:12px">
       <button class="pri" id="salvar">Salvar no site</button>
       <button id="copiar">Copiar config.json</button>
-      <a id="lnkEdit" href="https://github.com/DouglasSEGMOB/escala-central/edit/main/config.json" target="_blank" rel="noopener">Abrir config.json no GitHub</a>
+      <a id="lnkEdit" href="https://github.com/segmob-central/escala-central/edit/main/config.json" target="_blank" rel="noopener">Abrir config.json no GitHub</a>
     </div>
     <p class="msg" id="msgSalvar"></p>
     <div class="panel" style="margin-top:12px;background:var(--soft)"><h2 style="font-size:16px">Chave de acesso do GitHub (para o botão Salvar no site)</h2>
@@ -107,7 +107,7 @@ pre{background:var(--soft);border-radius:8px;padding:10px;overflow:auto;max-heig
 <script src="engine.js"></script>
 <script>
 {
-const REPO='DouglasSEGMOB/escala-central',X$=Escala,{iso,parse,add,mon}=X$;
+const REPO='segmob-central/escala-central',X$=Escala,{iso,parse,add,mon}=X$;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const DOW=['dom','seg','ter','qua','qui','sex','sáb'];
