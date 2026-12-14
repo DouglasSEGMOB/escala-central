@@ -15,16 +15,16 @@
   "OP10"
  ],
  "posicaoInicial": {
-  "P1": "OP01",
-  "P2": "OP02",
+  "P1": "OP10",
+  "P2": "OP09",
   "P3": "OP03",
-  "P4": "OP04",
+  "P4": "OP02",
   "P5": "OP05",
   "P6": "OP06",
   "P7": "OP07",
   "P8": "OP08",
-  "P9": "OP09",
-  "P10": "OP10"
+  "P9": "OP04",
+  "P10": "OP01"
  },
  "revezamento": {
   "tipo": "semanal",
