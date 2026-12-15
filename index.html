@@ -105,6 +105,7 @@ footer{color:var(--sub);font-size:12px}
     <div class="scroll" id="semana"></div>
   </section>
   <section id="v-minha" class="me" hidden>
+    <button type="button" id="voltar" style="margin-top:14px;font:inherit;font-weight:700;padding:8px 16px;min-height:40px;border-radius:8px;border:1px solid #6e3df7;background:#6e3df7;color:#fff;cursor:pointer">← Voltar</button>
     <p class="muted" style="margin-top:14px">Escolha o seu código (a coordenação informa qual é). Dica: salve o link da sua escala nos favoritos.</p>
     <div class="pos" id="poslinks"></div>
     <div id="minha"></div>
@@ -202,7 +203,8 @@ document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{if(b.dataset.v!=='mi
 $('prev').onclick=()=>{st.day=add(st.day,st.view==='semana'?-7:-1);render()};
 $('next').onclick=()=>{st.day=add(st.day,st.view==='semana'?7:1);render()};
 $('hoje').onclick=()=>{st.day=E&&today()<parse(E.inicio)?parse(E.inicio):today();render()};
-function route(){const h=location.hash.slice(1).toUpperCase();if(E&&E.ops.includes(h)){st.op=h;setView('minha')}else render()}
+function route(){const h=location.hash.slice(1).toUpperCase();if(E&&E.ops.includes(h)){if(st.view!=='minha')st.voltar=st.view;st.op=h;setView('minha')}else if(st.view==='minha'&&st.voltar){setView(st.voltar)}else render()}
+$('voltar').onclick=()=>{const v=st.voltar||'dia';if(location.hash)history.replaceState(null,'',location.pathname+location.search);setView(v);window.scrollTo(0,0)};
 window.addEventListener('hashchange',route);
 setInterval(render,20000);render();
 function iniciar(cfg,aviso){E=X$.montar(cfg);if(today()<parse(E.inicio))st.day=parse(E.inicio);
