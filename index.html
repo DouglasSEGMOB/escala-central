@@ -131,12 +131,12 @@ let NOMES={};try{NOMES=JSON.parse(localStorage.getItem('escala_nomes')||'{}')||{
 const nm=o=>o?(NOMES[o]?`${NOMES[o]}`:o):'vago';
 let E=null;const st={view:'dia',day:today(),op:''};
 const isMan=p=>X$.MAN.includes(p);
-/* Sábado e véspera (08h–12h): 2 pausas de 10 min, escalonadas para não coincidirem */
-const pausasMeio=(o,d)=>{const t=E.ativos.filter(x=>['S','V'].includes(E.code(x,d)));const i=Math.max(0,t.indexOf(o));return[540+10*i,600+10*i]};
+/* Sábado e véspera (08h–12h): 1 pausa de 10 min (NR-17 Anexo II 6.4.3), escalonada para não coincidir */
+const pausaMeio=(o,d)=>{const t=E.ativos.filter(x=>['S','V'].includes(E.code(x,d)));const i=Math.max(0,t.indexOf(o));return 580+10*i};
 function blocks(p,c,o,d){
   if(c==='M'||c==='T'){const g=X$.GRADE[p];const s=c==='M'?'08:00':'12:10',e=c==='M'?'14:20':'18:30';
     return[{t:'w',c,a:toMin(s),b:toMin(e),txt:''},{t:'p',a:toMin(g[0]),b:toMin(g[0])+10,txt:'P'},{t:'i',a:toMin(g[1]),b:toMin(g[1])+20,txt:'Int'},{t:'p',a:toMin(g[2]),b:toMin(g[2])+10,txt:'P'}]}
-  if(c==='S'||c==='V'){const q=o&&d?pausasMeio(o,d):[540,600];return[{t:'w',c,a:480,b:720,txt:''},{t:'p',a:q[0],b:q[0]+10,txt:'P'},{t:'p',a:q[1],b:q[1]+10,txt:'P'}]}
+  if(c==='S'||c==='V'){const q=o&&d?pausaMeio(o,d):580;return[{t:'w',c,a:480,b:720,txt:''},{t:'p',a:q,b:q+10,txt:'P'}]}
   return[];
 }
 const T0=480,T1=1110,X=m=>((m-T0)/(T1-T0)*100);
@@ -159,7 +159,7 @@ function renderDia(){
   const pz=parados.filter(x=>x.t==='p'),iz=parados.filter(x=>x.t==='i');
   const li=a=>a.length?a.map(x=>esc(x.w)+(x.fim?` até ${hm(x.fim)}`:` às ${hm(x.ini)}`)).join(' · '):'ninguém';
   const fl=folga.length?folga.map(esc).join(' · '):'ninguém';
-  const sb=sabado.length?`<div class="chip"><h3>${d.getDay()===6?'No sábado':'Na véspera'} (08h–12h)</h3><p>${sabado.map(o=>{const q=pausasMeio(o,d);return`${esc(nm(o))} (pausas ${hm(q[0])} e ${hm(q[1])})`}).join(' · ')}</p></div>`:'';
+  const sb=sabado.length?`<div class="chip"><h3>${d.getDay()===6?'No sábado':'Na véspera'} (08h–12h)</h3><p>${sabado.map(o=>`${esc(nm(o))} (pausa ${hm(pausaMeio(o,d))})`).join(' · ')}</p></div>`:'';
   $('strip').innerHTML=n===null?`<div class="chip"><h3>Dia selecionado</h3><p>${esc(fmtY(d))}</p></div><div class="chip"><h3>De folga</h3><p>${fl}</p></div>${sb}`:
    `<div class="chip ${pz.length?'alert':''}"><h3>Em pausa agora</h3><p>${li(pz)}</p></div><div class="chip ${iz.length?'alert int':''}"><h3>Em intervalo agora</h3><p>${li(iz)}</p></div><div class="chip"><h3>Próximas 10 min</h3><p>${li(proximos)}</p></div><div class="chip"><h3>De folga hoje</h3><p>${fl}</p></div>${sb}`;
 }
@@ -185,8 +185,8 @@ function renderMinha(){
     return`<div class="${live?'live':''}" ${soon?'style="outline:2px solid var(--now)"':''}><span>${f[0]}${live?' · agora':soon?' · em breve':''}</span><b>${f[1]}</b><span>${f[2]?`até ${hm(a+f[2])} · ${f[2]} min`:'&nbsp;'}</span></div>`};
   const semanas=[];for(let w=0;w<8;w++){const s=add(mon(d0),7*w);const q=E.posOp(o,s)||E.posOp(o,add(s,1));if(q&&iso(add(s,6))>=E.inicio)semanas.push([s,q])}
   const lst=[];for(let i=0;i<56;i++){const x=add(d0,i),c=E.code(o,x);if(!c)continue;const wd=x.getDay();
-    if(c==='F'&&wd>=1&&wd<=5)lst.push([x,'Folga (dia útil)']);else if(c==='S'||c==='V'){const q=pausasMeio(o,x);lst.push([x,`${c==='S'?'Trabalha sábado':'Véspera:'} 08h00–12h00 · pausas ${hm(q[0])} e ${hm(q[1])} (10 min)`])}else if(c==='FER')lst.push([x,'Feriado']);else if(c==='FE'&&(i===0||E.code(o,add(x,-1))!=='FE'))lst.push([x,'Férias'])}
-  const txtHoje=!ch?`A nova escala começa em ${esc(fmtY(parse(E.inicio)))}.`:['M','T'].includes(ch)?`Hoje você trabalha no turno da ${ch==='M'?'manhã':'tarde'}.`:(ch==='S'||ch==='V')?`Hoje é ${ch==='S'?'seu sábado':'véspera'}: 08h00 às 12h00, pausas às ${hm(pausasMeio(o,hoje)[0])} e ${hm(pausasMeio(o,hoje)[1])} (10 min cada).`:`Hoje: ${LBL[ch]||ch}.`;
+    if(c==='F'&&wd>=1&&wd<=5)lst.push([x,'Folga (dia útil)']);else if(c==='S'||c==='V')lst.push([x,`${c==='S'?'Trabalha sábado':'Véspera:'} 08h00–12h00 · pausa ${hm(pausaMeio(o,x))} (10 min)`]);else if(c==='FER')lst.push([x,'Feriado']);else if(c==='FE'&&(i===0||E.code(o,add(x,-1))!=='FE'))lst.push([x,'Férias'])}
+  const txtHoje=!ch?`A nova escala começa em ${esc(fmtY(parse(E.inicio)))}.`:['M','T'].includes(ch)?`Hoje você trabalha no turno da ${ch==='M'?'manhã':'tarde'}.`:(ch==='S'||ch==='V')?`Hoje é ${ch==='S'?'seu sábado':'véspera'}: 08h00 às 12h00, pausa às ${hm(pausaMeio(o,hoje))} (10 min).`:`Hoje: ${LBL[ch]||ch}.`;
   box.innerHTML=`<h2>${esc(nm(o))}</h2><p class="sub">${iso(d0)===iso(hoje)?'Esta semana':'Primeira semana'}: ${p} · turno da ${m?'manhã · 08h00 às 14h20':'tarde · 12h10 às 18h30'}</p>
   <h3>Meus horários (segunda a sexta)</h3><div class="big">${fixos.map(card).join('')}</div><p>${txtHoje}</p>
   ${E.tipo!=='nenhum'?`<h3>Meu turno nas próximas semanas</h3><ul class="days">${semanas.map(([s,q])=>{const gg=X$.GRADE[q];return`<li><b>${esc(fmt(s))}</b><span>${isMan(q)?'Manhã 08h00–14h20':'Tarde 12h10–18h30'} · ${q} · pausas ${gg[0]} e ${gg[2]}, intervalo ${gg[1]}</span></li>`}).join('')}</ul>`:''}
